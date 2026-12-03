@@ -1,6 +1,8 @@
 /// Bump when the text stored for searching changes, so songs indexed with an
 /// older version are re-read on the next scan.
-const searchIndexVersion = 1;
+///
+/// 2 rebuilds the artists, albums and genres of libraries that lost them.
+const searchIndexVersion = 2;
 
 const _foldTable = {
   'a': 'àáâãäåāăąǎ',
