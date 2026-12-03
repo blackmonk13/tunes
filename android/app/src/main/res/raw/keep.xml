@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- audio_service looks these up by name at runtime, so the release build's
+     resource shrinker sees no reference to them and would remove them. Without
+     them the playback notification cannot be built: no notification or
+     lockscreen controls, and a crash on play on Android 11. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/audio_service_*,@drawable/ic_stat_tunes" />
