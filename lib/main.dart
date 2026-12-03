@@ -9,6 +9,8 @@ Future<void> main() async {
     androidNotificationChannelId: 'com.blackmonk13.tunes.channel.audio',
     androidNotificationChannelName: 'Tunes',
     androidNotificationOngoing: true,
+    // Also listed in android/app/src/main/res/raw/keep.xml.
+    androidNotificationIcon: 'drawable/ic_stat_tunes',
   );
 
   runApp(
