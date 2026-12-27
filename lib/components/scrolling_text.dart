@@ -8,10 +8,14 @@ class ScrollingText extends StatelessWidget {
     this.text, {
     super.key,
     this.style,
+    this.fadeEnd = false,
   });
 
   final String text;
   final TextStyle? style;
+
+  /// Whether a scrolling line fades out at its right edge.
+  final bool fadeEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +41,8 @@ class ScrollingText extends StatelessWidget {
             text: text,
             style: effectiveStyle,
             blankSpace: 48.0,
+            fadingEdgeEndFraction: fadeEnd ? 0.15 : 0.0,
+            showFadingOnlyWhenScrolling: false,
             velocity: 40.0,
             startAfter: const Duration(seconds: 1),
             pauseAfterRound: const Duration(seconds: 1),
