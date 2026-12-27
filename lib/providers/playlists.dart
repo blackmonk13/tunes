@@ -135,6 +135,25 @@ class PlaylistsController extends _$PlaylistsController {
     return added;
   }
 
+  /// Puts back a song removed from [playlist], in the place it had in [songs].
+  Future<void> restoreToPlaylist(
+    Playlist playlist,
+    Song song,
+    List<Song> songs,
+  ) async {
+    final isar = ref.read(isarProvider).requireValue;
+    playlist.songs.add(song);
+    playlist.songOrder = [for (final entry in songs) entry.id];
+
+    await isar.writeTxn(() async {
+      await playlist.songs.save();
+      await isar.playlists.put(playlist);
+    });
+
+    ref.invalidateSelf();
+    await future;
+  }
+
   Future<bool> removeFromPlaylist(Playlist playlist, Song song) async {
 
     final isar = ref.read(isarProvider).requireValue;
