@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:tunes/components/common/error_view.dart';
+import 'package:tunes/components/fast_scroll.dart';
 import 'package:tunes/components/song_artwork.dart';
 import 'package:tunes/components/song_list_tile.dart';
 import 'package:tunes/providers/providers.dart';
@@ -37,7 +38,7 @@ class AlbumListTile extends ConsumerWidget {
       title: Text(
         album.title,
         overflow: TextOverflow.ellipsis,
-        maxLines: 3,
+        maxLines: 1,
         style: context.textTheme.bodyLarge,
       ),
       subtitle: Text(
@@ -52,7 +53,8 @@ class AlbumListTile extends ConsumerWidget {
         })(),
       ),
       leading: Thumbnail(
-        thumbnail: album.artworkPath ?? album.songs.firstOrNull?.thumbnailMiniPath,
+        thumbnail:
+            album.artworkPath ?? album.songs.firstOrNull?.thumbnailMiniPath,
         hasBorder: true,
         borderRadius: BorderRadius.circular(20.0),
         width: 50,
@@ -127,36 +129,63 @@ class AlbumsListView extends ConsumerWidget {
             ),
           );
         }
-        return ListView.builder(
+        final sort = ref.watch(groupSortOrderProvider(GroupKind.albums));
+        return FastScroll(
           itemCount: itemCount,
-          itemBuilder: (BuildContext context, int index) {
-            final page = index ~/ pageSize;
-            final offset = page * pageSize;
-            final indexInPage = index % pageSize;
-            final asyncQueryValue = ref.watch(albumsQueryProvider(
-              pageSize,
-              offset,
-              searchQuery: searchQuery,
-            ));
-            return asyncQueryValue.when(
-              data: (data) {
-                final item = data.elementAt(indexInPage);
-                return AlbumListTile(
-                  album: item,
-                );
-              },
-              error: (error, stackTrace) {
-                return ListTile(
-                  leading: const Icon(FluentIcons.warning_24_regular),
-                  title: const Text("Error"),
-                  subtitle: Text(error.toString()),
-                );
-              },
-              loading: () {
-                return const SongListTileLoading();
-              },
-            );
-          },
+          labelBuilder: sort.sortType != GroupSortType.name
+              ? null
+              : (index) => Consumer(
+                    builder: (context, ref, _) {
+                      final page = ref.watch(albumsQueryProvider(
+                        pageSize,
+                        index ~/ pageSize * pageSize,
+                        searchQuery: searchQuery,
+                      ));
+                      final item =
+                          page.valueOrNull?.elementAtOrNull(index % pageSize);
+                      return Text(
+                        item == null ? '' : sectionLetter(item.title),
+                      );
+                    },
+                  ),
+          builder: (controller) => ListView.builder(
+            controller: controller,
+            // Every row is as tall as this one, so jumps are cheap.
+            prototypeItem: const ListTile(
+              leading: SizedBox.square(dimension: 50),
+              title: Text('A', maxLines: 1),
+              subtitle: Text('A'),
+            ),
+            itemCount: itemCount,
+            itemBuilder: (BuildContext context, int index) {
+              final page = index ~/ pageSize;
+              final offset = page * pageSize;
+              final indexInPage = index % pageSize;
+              final asyncQueryValue = ref.watch(albumsQueryProvider(
+                pageSize,
+                offset,
+                searchQuery: searchQuery,
+              ));
+              return asyncQueryValue.when(
+                data: (data) {
+                  final item = data.elementAt(indexInPage);
+                  return AlbumListTile(
+                    album: item,
+                  );
+                },
+                error: (error, stackTrace) {
+                  return ListTile(
+                    leading: const Icon(FluentIcons.warning_24_regular),
+                    title: const Text("Error"),
+                    subtitle: Text(error.toString()),
+                  );
+                },
+                loading: () {
+                  return const SongListTileLoading();
+                },
+              );
+            },
+          ),
         );
       },
       error: (error, stackTrace) {

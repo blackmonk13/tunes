@@ -5,6 +5,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:isar/isar.dart';
 import 'package:tunes/components/add_to_playlist_dialog.dart';
 import 'package:tunes/components/common/error_view.dart';
+import 'package:tunes/components/fast_scroll.dart';
 import 'package:tunes/components/options_view.dart';
 import 'package:tunes/components/selection_bar.dart';
 import 'package:tunes/components/song_labels_sheet.dart';
@@ -270,53 +271,89 @@ class SongsListView extends HookConsumerWidget {
           );
         }
 
-        return ListView.builder(
+        final sort = ref.watch(songsSortOrderProvider(SongQueryType.all));
+        return FastScroll(
           itemCount: itemCount,
-          itemBuilder: (BuildContext context, int index) {
-            final page = index ~/ pageSize;
-            final offset = page * pageSize;
-            final indexInPage = index % pageSize;
-            final songsQueryAsyncValue = ref.watch(songsQueryProvider(
-              limit: pageSize,
-              offset: offset,
-              query: query,
-              searchQuery: searchQuery,
-              queryType: queryType,
-              indices: indices,
-            ));
+          labelBuilder: sort.sortType != SongsSortType.title
+              ? null
+              : (index) => Consumer(
+                    builder: (context, ref, _) {
+                      final page = ref.watch(songsQueryProvider(
+                        limit: pageSize,
+                        offset: index ~/ pageSize * pageSize,
+                        query: query,
+                        searchQuery: searchQuery,
+                        queryType: queryType,
+                        indices: indices,
+                      ));
+                      final song =
+                          page.valueOrNull?.elementAtOrNull(index % pageSize);
+                      return Text(
+                        song == null ? '' : sectionLetter(song.title),
+                      );
+                    },
+                  ),
+          builder: (controller) => ListView.builder(
+            controller: controller,
+            // Room for the fast scroll handle beside the rows' buttons.
+            padding: const EdgeInsets.only(right: 8),
+            // Every row is as tall as this one, so jumps are cheap.
+            prototypeItem: SongListTile(
+              song: Song(
+                title: 'A',
+                filePath: '',
+                lastModified: 0,
+                duration: 0,
+                size: 0,
+              ),
+            ),
+            itemCount: itemCount,
+            itemBuilder: (BuildContext context, int index) {
+              final page = index ~/ pageSize;
+              final offset = page * pageSize;
+              final indexInPage = index % pageSize;
+              final songsQueryAsyncValue = ref.watch(songsQueryProvider(
+                limit: pageSize,
+                offset: offset,
+                query: query,
+                searchQuery: searchQuery,
+                queryType: queryType,
+                indices: indices,
+              ));
 
-            return songsQueryAsyncValue.when(
-              data: (data) {
-                final song = data.elementAt(indexInPage);
-                return SongListTile(
-                  song: song,
-                  onTap: selecting ? toggle : onTap,
-                  onDoubleTap: selecting ? null : onDoubleTap,
-                  onLongPress: onLongPress ?? toggle,
-                  color: selected.value.containsKey(song.id)
-                      ? context.colorScheme.secondaryContainer
-                      : Colors.transparent,
-                  trailing: selecting
-                      ? Icon(
-                          selected.value.containsKey(song.id)
-                              ? FluentIcons.checkmark_circle_24_filled
-                              : FluentIcons.circle_24_regular,
-                        )
-                      : trailing?.call(song),
-                );
-              },
-              error: (error, stackTrace) {
-                return ListTile(
-                  leading: const Icon(FluentIcons.warning_24_regular),
-                  title: const Text("Error"),
-                  subtitle: Text(error.toString()),
-                );
-              },
-              loading: () {
-                return const SongListTileLoading();
-              },
-            );
-          },
+              return songsQueryAsyncValue.when(
+                data: (data) {
+                  final song = data.elementAt(indexInPage);
+                  return SongListTile(
+                    song: song,
+                    onTap: selecting ? toggle : onTap,
+                    onDoubleTap: selecting ? null : onDoubleTap,
+                    onLongPress: onLongPress ?? toggle,
+                    color: selected.value.containsKey(song.id)
+                        ? context.colorScheme.secondaryContainer
+                        : Colors.transparent,
+                    trailing: selecting
+                        ? Icon(
+                            selected.value.containsKey(song.id)
+                                ? FluentIcons.checkmark_circle_24_filled
+                                : FluentIcons.circle_24_regular,
+                          )
+                        : trailing?.call(song),
+                  );
+                },
+                error: (error, stackTrace) {
+                  return ListTile(
+                    leading: const Icon(FluentIcons.warning_24_regular),
+                    title: const Text("Error"),
+                    subtitle: Text(error.toString()),
+                  );
+                },
+                loading: () {
+                  return const SongListTileLoading();
+                },
+              );
+            },
+          ),
         );
       },
       error: (error, stackTrace) {
