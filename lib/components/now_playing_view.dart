@@ -70,6 +70,8 @@ class NowPlayingView extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncEntries = ref.watch(queueEntriesProvider);
+    final repeats = ref.watch(queueRepeatsProvider);
+    final sequence = ref.watch(audioPlayerProvider).sequence;
     final currentIndex = ref.watch(playerCurrentIndexProvider).valueOrNull;
     final scrollController = useScrollController();
     final hasScrolledToCurrent = useRef(false);
@@ -146,6 +148,10 @@ class NowPlayingView extends HookConsumerWidget {
                     final isCurrent = position == currentPosition;
                     final alreadyPlayed =
                         currentPosition >= 0 && position < currentPosition;
+                    final source = entry.index < sequence.length
+                        ? sequence[entry.index]
+                        : null;
+                    final times = repeats[source] ?? 1;
 
                     return Opacity(
                       opacity: alreadyPlayed ? .5 : 1.0,
@@ -160,15 +166,49 @@ class NowPlayingView extends HookConsumerWidget {
                               .read(playbackControllerProvider.notifier)
                               .playQueueItem(entry.index);
                         },
-                        trailing: IconButton(
-                          onPressed: () async {
-                            await ref
-                                .read(playbackControllerProvider.notifier)
-                                .removeFromQueue(entry.index);
-                          },
-                          icon: const Icon(
-                            FluentIcons.dismiss_circle_24_filled,
-                          ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'Repeat',
+                              onPressed: source == null
+                                  ? null
+                                  : () async {
+                                      final chosen = await showDialog<int>(
+                                        context: context,
+                                        builder: (context) =>
+                                            _RepeatDialog(times: times),
+                                      );
+                                      if (chosen == null) return;
+                                      ref
+                                          .read(queueRepeatsProvider.notifier)
+                                          .setTimes(source, chosen);
+                                    },
+                              icon: times > 1
+                                  ? Text(
+                                      '\u00d7$times',
+                                      style: context.textTheme.titleMedium
+                                          ?.copyWith(
+                                        color: context.colorScheme.primary,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      FluentIcons.arrow_repeat_all_24_regular,
+                                    ),
+                            ),
+                            IconButton(
+                              tooltip: 'Remove from queue',
+                              onPressed: () async {
+                                await ref
+                                    .read(playbackControllerProvider.notifier)
+                                    .removeFromQueue(entry.index);
+                              },
+                              icon: const Icon(
+                                FluentIcons.dismiss_circle_24_filled,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );
@@ -193,6 +233,59 @@ class NowPlayingView extends HookConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Asks how many times in total a queue item should play.
+class _RepeatDialog extends HookWidget {
+  const _RepeatDialog({required this.times});
+
+  final int times;
+
+  @override
+  Widget build(BuildContext context) {
+    final chosen = useState(times < 2 ? 2 : times);
+
+    return AlertDialog(
+      title: const Text('Repeat'),
+      content: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            tooltip: 'Fewer',
+            onPressed: chosen.value > 2 ? () => chosen.value-- : null,
+            icon: const Icon(FluentIcons.subtract_24_regular),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Text(
+              '${chosen.value} times',
+              style: context.textTheme.titleLarge,
+            ),
+          ),
+          IconButton(
+            tooltip: 'More',
+            onPressed: chosen.value < 99 ? () => chosen.value++ : null,
+            icon: const Icon(FluentIcons.add_24_regular),
+          ),
+        ],
+      ),
+      actions: [
+        if (times > 1)
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(1),
+            child: const Text("Don't repeat"),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(chosen.value),
+          child: const Text('Done'),
+        ),
+      ],
     );
   }
 }

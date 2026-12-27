@@ -5,12 +5,14 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart' hide MediaQuery;
 import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import 'package:isar/isar.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:tunes/utils/queue_repeater.dart';
 import 'package:tunes/utils/queue_shuffle_order.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:mime/mime.dart';
@@ -38,6 +40,7 @@ part 'genres.dart';
 part 'groups.dart';
 part 'labels.dart';
 part 'player.dart';
+part 'queue_repeats.dart';
 part 'play_history.dart';
 part 'playback_session.dart';
 part 'playlists.dart';
