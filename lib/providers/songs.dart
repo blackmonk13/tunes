@@ -86,6 +86,16 @@ class SongsFilterConfigs extends _$SongsFilterConfigs {
     return state.filterPaths.contains(next) && prefsUpdated;
   }
 
+  /// Replaces every path filter, as when a removal is undone.
+  Future<void> setPaths(Set<PathFilter> paths) async {
+    final prefs = ref.read(sharedPreferencesProvider).requireValue;
+    state = (filterPaths: {...paths});
+    await prefs.setStringList(
+      filterPathsPrefsKey,
+      [for (final path in paths) json.encode(path.toJson())],
+    );
+  }
+
   Future<bool> removePath(PathFilter value) async {
     final prefs = ref.watch(sharedPreferencesProvider).requireValue;
     final filterPaths = state.filterPaths;

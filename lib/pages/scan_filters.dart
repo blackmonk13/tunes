@@ -43,9 +43,14 @@ class ScanFilters extends ConsumerWidget {
                 key: ValueKey(filterPath),
                 onDismissed: (direction) async {
                   // TODO: Dismiss Direction and Disable Direction
-                  await ref
-                      .read(songsFilterConfigsProvider.notifier)
-                      .removePath(filterPath);
+                  final before = {...filterConfigs.filterPaths};
+                  final notifier =
+                      ref.read(songsFilterConfigsProvider.notifier);
+                  context.showUndoSnackBar(
+                    message: 'Removed the filter for ${filterPath.path}',
+                    onUndo: () => notifier.setPaths(before),
+                  );
+                  await notifier.removePath(filterPath);
                 },
                 child: ListTile(
                   enabled: filterPath.enabled,

@@ -1069,7 +1069,7 @@ final playerShuffleIndicesProvider = StreamProvider<List<int>>.internal(
 );
 
 typedef PlayerShuffleIndicesRef = StreamProviderRef<List<int>>;
-String _$nowPlayingSongsHash() => r'00ae20c2331992cb77e0aa5e67353bd21bacf97e';
+String _$nowPlayingSongsHash() => r'106a92cff0f597156a32783dcacc730e343bfe74';
 
 /// The songs currently in the player queue, in playlist order.
 ///
@@ -1086,7 +1086,7 @@ final nowPlayingSongsProvider = FutureProvider<List<Song>>.internal(
 );
 
 typedef NowPlayingSongsRef = FutureProviderRef<List<Song>>;
-String _$queueEntriesHash() => r'2c4ec17e5860b536c35f5cddbbdf352935fa9847';
+String _$queueEntriesHash() => r'3f5b787e2ceeeca0341704fe8cf5d13607f53c3e';
 
 /// The queue in playback order: the shuffle order when shuffle is on.
 ///
@@ -1121,7 +1121,7 @@ final playHistoryProvider = Provider<void>.internal(
 );
 
 typedef PlayHistoryRef = ProviderRef<void>;
-String _$playbackSessionHash() => r'c7f04dc858bdf5cd785e02059d179828a7c441d2';
+String _$playbackSessionHash() => r'43c71dcceacea08661d116d8d597da990ec4ce8f';
 
 /// Restores the last queue into the player (paused), then keeps saving it.
 ///
@@ -2100,7 +2100,7 @@ final labelsControllerProvider =
 
 typedef _$LabelsController = AutoDisposeNotifier<void>;
 String _$playbackControllerHash() =>
-    r'fe0701d82b7f4460a0bd98afd9abd05f7a6c2798';
+    r'a4fbd2b46af073eb1fe9aee20fda8b9e2cbe3627';
 
 /// See also [PlaybackController].
 @ProviderFor(PlaybackController)
@@ -2117,7 +2117,7 @@ final playbackControllerProvider =
 
 typedef _$PlaybackController = AsyncNotifier<List<int>>;
 String _$playlistsControllerHash() =>
-    r'aecd83dc3c0334b8e81836352759e2a8b9ef0fae';
+    r'b46f48127f55c7f9f775d0abd808fc25afcfa879';
 
 /// See also [PlaylistsController].
 @ProviderFor(PlaylistsController)
@@ -2133,7 +2133,7 @@ final playlistsControllerProvider = AutoDisposeAsyncNotifierProvider<
 );
 
 typedef _$PlaylistsController = AutoDisposeAsyncNotifier<List<Playlist>>;
-String _$favoritesPlaylistHash() => r'e20e247d953ba7c22c99288cb516aa4731516dbc';
+String _$favoritesPlaylistHash() => r'4ac1056606fb5306977a19ce8b86dbc89c6ebd24';
 
 /// See also [FavoritesPlaylist].
 @ProviderFor(FavoritesPlaylist)
@@ -2315,7 +2315,7 @@ class _SongsSortOrderProviderElement extends AutoDisposeNotifierProviderElement<
 }
 
 String _$songsFilterConfigsHash() =>
-    r'51c1b21d585b861883fb1599fed12c0570402122';
+    r'33a62f0a7d3720d03b112cb187a55055dc1e898c';
 
 /// See also [SongsFilterConfigs].
 @ProviderFor(SongsFilterConfigs)

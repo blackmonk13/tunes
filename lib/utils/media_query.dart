@@ -13,6 +13,7 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:tunes/models/filters/filters.dart';
+import 'package:tunes/utils/group_sort.dart';
 import 'package:tunes/utils/search_text.dart';
 import 'package:tunes/providers/providers.dart';
 import 'package:watcher/watcher.dart';
@@ -101,6 +102,10 @@ class Playlist {
   late String name;
 
   final songs = IsarLinks<Song>();
+
+  /// The ids of [songs] in the order the user put them. Links have no order of
+  /// their own. Songs that are not listed come after, as added.
+  List<int> songOrder = [];
 }
 
 @collection
@@ -993,6 +998,41 @@ FutureOr<int> songsCount(
       .count();
 }
 
+/// The songs of a list in title order. The database sorts titles byte by byte,
+/// which puts lowercase and accented ones after Z.
+@riverpod
+Future<List<Song>> songsByTitle(
+  SongsByTitleRef ref, {
+  required Sort order,
+  SongQueryType queryType = SongQueryType.all,
+  String? query,
+  String? searchQuery,
+  List<int> indices = const [],
+}) async {
+  ref.watch(songsWatcherProvider(
+    queryType: queryType,
+    query: query,
+    searchQuery: searchQuery,
+    indices: indices,
+  ));
+  final songs = await ref
+      .watch(mediaQueryProvider)
+      .querySongs(
+        sortType: SongsSortType.none,
+        queryType: queryType,
+        query: query,
+        searchQuery: searchQuery,
+        indices: indices,
+      )
+      .findAll();
+
+  return sortGroups(
+    [for (final song in songs) GroupSortKey(item: song, name: song.title)],
+    type: GroupSortType.name,
+    order: order,
+  );
+}
+
 @riverpod
 class SongsQuery extends _$SongsQuery {
   @override
@@ -1009,6 +1049,20 @@ class SongsQuery extends _$SongsQuery {
         SongQueryType.all,
       ),
     );
+    if (songsSortOrder.sortType == SongsSortType.title) {
+      return ref
+          .watch(songsByTitleProvider(
+            order: songsSortOrder.orderType,
+            queryType: queryType,
+            query: query,
+            searchQuery: searchQuery,
+            indices: indices,
+          ).future)
+          .then((songs) {
+        final rest = songs.skip(offset ?? 0);
+        return (limit == null ? rest : rest.take(limit)).toList();
+      });
+    }
     return ref
         .watch(mediaQueryProvider)
         .querySongs(

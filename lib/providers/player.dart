@@ -91,11 +91,10 @@ Future<List<Song>> nowPlayingSongs(NowPlayingSongsRef ref) async {
     return [];
   }
 
-  final songs = await ref
-      .read(isarProvider)
-      .requireValue
-      .songs
-      .getAll(sequence.map(songIdOf).toList());
+  final songs = await songsByIds(
+    ref.read(isarProvider).requireValue,
+    sequence.map(songIdOf).toList(),
+  );
 
   return songs.whereType<Song>().toList();
 }
@@ -128,7 +127,7 @@ Future<List<QueueEntry>> queueEntries(QueueEntriesRef ref) async {
   final order = player.effectiveIndices;
   if (sequence.isEmpty) return [];
 
-  final songs = await isar.songs.getAll(sequence.map(songIdOf).toList());
+  final songs = await songsByIds(isar, sequence.map(songIdOf).toList());
 
   return [
     for (final index in order)
@@ -286,7 +285,24 @@ class PlaybackController extends _$PlaybackController {
   }
 
   Future<void> removeFromQueue(int index) async {
-    await _player.removeAudioSourceAt(index);
+    await ref
+        .read(queueRepeatsProvider.notifier)
+        .duringQueueEdit(() => _player.removeAudioSourceAt(index));
+  }
+
+  /// Moves a queue item between two places of the playback order, which is the
+  /// shuffle order while shuffle is on.
+  Future<void> moveQueueItem(int from, int to) async {
+    if (from == to) return;
+
+    await ref.read(queueRepeatsProvider.notifier).duringQueueEdit(() async {
+      if (_player.shuffleModeEnabled) {
+        ref.read(queueShuffleOrderProvider).moveNext(from, to);
+        await _player.shuffle();
+      } else {
+        await _player.moveAudioSource(from, to);
+      }
+    });
   }
 
   Future<void> removeMultipleFromQueue(List<int> indices) async {

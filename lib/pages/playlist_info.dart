@@ -9,6 +9,7 @@ import 'package:tunes/utils/constants.dart';
 import 'package:tunes/utils/extensions.dart';
 import 'package:tunes/utils/media_query.dart';
 import 'package:tunes/utils/playlist_names.dart';
+import 'package:tunes/utils/playlist_order.dart';
 import 'package:tunes/views/playlists_list_view.dart';
 import 'package:tunes/views/songs_list_view.dart';
 
@@ -23,6 +24,7 @@ class PlaylistInfoPage extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final name = useState(playlist.displayName);
+    final songs = useState(playlist.orderedSongs);
 
     Future<void> rename() async {
       final entered = await showDialog<String>(
@@ -112,13 +114,36 @@ class PlaylistInfoPage extends HookConsumerWidget {
               ),
             ),
             SliverFillRemaining(
-              child: ListView.builder(
-                itemCount: playlist.songs.length,
+              child: ReorderableListView.builder(
+                padding: EdgeInsets.zero,
+                buildDefaultDragHandles: false,
+                onReorderItem: (from, to) async {
+                  final moved = List.of(songs.value);
+                  moved.insert(to, moved.removeAt(from));
+                  songs.value = moved;
+                  await ref
+                      .read(playlistsControllerProvider.notifier)
+                      .reorderPlaylist(playlist, moved);
+                },
+                itemCount: songs.value.length,
                 itemBuilder: (BuildContext context, int index) {
-                  final song = playlist.songs.elementAt(index);
+                  final song = songs.value[index];
                   return Dismissible(
                     key: Key(song.filePath),
                     onDismissed: (direction) async {
+                      final before = songs.value;
+                      songs.value = [...before]..remove(song);
+                      // Undo may be pressed after this page is closed.
+                      final container = ProviderScope.containerOf(context);
+                      context.showUndoSnackBar(
+                        message: 'Removed ${song.title}',
+                        onUndo: () async {
+                          await container
+                              .read(playlistsControllerProvider.notifier)
+                              .restoreToPlaylist(playlist, song, before);
+                          if (context.mounted) songs.value = before;
+                        },
+                      );
                       await ref
                           .read(playlistsControllerProvider.notifier)
                           .removeFromPlaylist(playlist, song);
@@ -130,33 +155,48 @@ class PlaylistInfoPage extends HookConsumerWidget {
                             .read(playbackControllerProvider.notifier)
                             .addAndPlay(song);
                       },
-                      trailing: IconButton(
-                        icon: const Icon(FluentIcons.more_vertical_24_regular),
-                        onPressed: () async {
-                          await showModalBottomSheet<void>(
-                            context: context,
-                            backgroundColor: context.colorScheme.outlineVariant,
-                            showDragHandle: true,
-                            constraints: BoxConstraints(
-                              minWidth: context.shortestSide,
-                              maxWidth: context.shortestSide,
-                              minHeight: 350.0,
-                              maxHeight: 350.0,
-                            ),
-                            shape: const RoundedRectangleBorder(
-                              borderRadius: BorderRadius.vertical(
-                                top: Radius.circular(20.0),
-                              ),
-                            ),
-                            builder: (context) {
-                              return SongTileOptions(
-                                song: song,
-                                indices:
-                                    playlist.songs.map((e) => e.id).toList(),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(
+                                FluentIcons.more_vertical_24_regular),
+                            onPressed: () async {
+                              await showModalBottomSheet<void>(
+                                context: context,
+                                backgroundColor:
+                                    context.colorScheme.outlineVariant,
+                                showDragHandle: true,
+                                constraints: BoxConstraints(
+                                  minWidth: context.shortestSide,
+                                  maxWidth: context.shortestSide,
+                                  minHeight: 350.0,
+                                  maxHeight: 350.0,
+                                ),
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.vertical(
+                                    top: Radius.circular(20.0),
+                                  ),
+                                ),
+                                builder: (context) {
+                                  return SongTileOptions(
+                                    song: song,
+                                    songs: songs.value,
+                                  );
+                                },
                               );
                             },
-                          );
-                        },
+                          ),
+                          ReorderableDragStartListener(
+                            index: index,
+                            child: const Padding(
+                              padding: EdgeInsets.all(8.0),
+                              child: Icon(
+                                FluentIcons.re_order_dots_vertical_24_regular,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   );

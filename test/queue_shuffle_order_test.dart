@@ -32,4 +32,16 @@ void main() {
     expect(order.indices.toSet(), {...expected.indices, 7});
     expect(order.indices.length, 8);
   });
+
+  test('a saved order is used once, then one place can be moved', () {
+    final order = QueueShuffleOrder()
+      ..restore([2, 0, 1])
+      ..insert(0, 3);
+    expect(order.indices, [2, 0, 1]);
+
+    order
+      ..moveNext(2, 0)
+      ..shuffle(initialIndex: 0);
+    expect(order.indices, [1, 2, 0]);
+  });
 }

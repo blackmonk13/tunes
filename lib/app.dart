@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:layout/layout.dart';
 import 'package:tunes/components/common/error_view.dart';
+import 'package:tunes/components/opened_files.dart';
 import 'package:tunes/pages/home_page.dart';
 import 'package:tunes/providers/providers.dart';
 
@@ -24,7 +25,10 @@ class AppStartupWidget extends ConsumerWidget {
         onRetry: () => ref.refresh(appStartupProvider.future),
       ),
       // 6. success - now load the main app
-      data: (_) => const HomePage(),
+      data: (_) => OpenedFiles(
+        onOpened: ref.read(playOpenedFileProvider),
+        child: const HomePage(),
+      ),
     );
   }
 }
