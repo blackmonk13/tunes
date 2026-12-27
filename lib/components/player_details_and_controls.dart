@@ -15,6 +15,7 @@ import 'package:tunes/pages/song_info.dart';
 import 'package:tunes/providers/providers.dart';
 import 'package:tunes/utils/extensions.dart';
 import 'package:tunes/utils/media_query.dart';
+import 'package:tunes/views/songs_list_view.dart';
 
 class PlayerDetailsAndControls extends ConsumerWidget {
   const PlayerDetailsAndControls({
@@ -34,10 +35,25 @@ class PlayerDetailsAndControls extends ConsumerWidget {
     navigator.push(routeTo(page: page));
   }
 
+  Future<void> _showQueue(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.colorScheme.outlineVariant,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.0)),
+      ),
+      builder: (context) => const NowPlayingView(),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final artist = song?.artist.value;
     final album = song?.album.value;
+    final year = album?.releaseYear;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.end,
@@ -51,6 +67,7 @@ class PlayerDetailsAndControls extends ConsumerWidget {
               onTap: () => _openFromPlayer(context, SongInfo(song: song!)),
               child: ScrollingText(
                 song?.title ?? "Unknown",
+                fadeEnd: true,
                 style: context.textTheme.displayMedium?.copyWith(
                   fontWeight: FontWeight.w900,
                   color: fgColor,
@@ -71,9 +88,14 @@ class PlayerDetailsAndControls extends ConsumerWidget {
                     ),
           ),
           DetailsText(
-            text: song?.album.value?.title,
-            style: context.textTheme.titleMedium?.copyWith(
+            icon: FluentIcons.record_16_filled,
+            text: [
+              album?.title ?? "Unknown",
+              if (year != null && year > 0) '$year',
+            ].join('  ·  '),
+            style: context.textTheme.titleSmall?.copyWith(
               color: fgColor?.withOpacity(.8),
+              fontWeight: FontWeight.w700,
             ),
             onTap: album == null
                 ? null
@@ -93,128 +115,183 @@ class PlayerDetailsAndControls extends ConsumerWidget {
         ],
         PlayerProgressBar(
           color: fgColor,
+          onColor: bgColor,
         ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            FavoriteBtn(
-              song: song,
-              fgColor: fgColor,
-              bgColor: bgColor,
-            ),
-            ShuffleBtn(
-              filled: true,
-              builder: (icon, onTap) {
-                return InkWell(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          child: Wrap(
+            spacing: 12.0,
+            runSpacing: 12.0,
+            children: [
+              FavoriteBtn(song: song, fgColor: fgColor),
+              ShuffleBtn(
+                filled: true,
+                builder: (icon, onTap) => _RoundBtn(
+                  color: fgColor,
                   onTap: onTap,
-                  child: CircleAvatar(
-                    backgroundColor: fgColor,
-                    foregroundColor: bgColor,
-                    child: icon,
-                  ),
-                );
-              },
-            ),
-            RepeatBtn(
-              filled: true,
-              builder: (icon, onTap) {
-                return InkWell(
+                  child: icon,
+                ),
+              ),
+              RepeatBtn(
+                filled: true,
+                builder: (icon, onTap) => _RoundBtn(
+                  color: fgColor,
                   onTap: onTap,
-                  child: CircleAvatar(
-                    backgroundColor: fgColor,
-                    foregroundColor: bgColor,
-                    child: icon,
-                  ),
-                );
-              },
-            ),
-            PreviousBtn(
-              alwaysShow: true,
-              builder: (icon, onTap) {
-                return InkWell(
+                  child: icon,
+                ),
+              ),
+              PreviousBtn(
+                alwaysShow: true,
+                builder: (icon, onTap) => _RoundBtn(
+                  color: fgColor,
                   onTap: onTap,
-                  child: CircleAvatar(
-                    backgroundColor: fgColor,
-                    foregroundColor: bgColor,
-                    child: icon,
-                  ),
-                );
-              },
-            ),
-            NextBtn(
-              alwaysShow: true,
-              builder: (icon, onTap) {
-                return InkWell(
+                  child: icon,
+                ),
+              ),
+              NextBtn(
+                alwaysShow: true,
+                builder: (icon, onTap) => _RoundBtn(
+                  color: fgColor,
                   onTap: onTap,
-                  child: CircleAvatar(
-                    backgroundColor: fgColor,
-                    foregroundColor: bgColor,
-                    child: icon,
-                  ),
-                );
-              },
-            ),
-          ],
+                  child: icon,
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12.0),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _ActionBtn(
-              tooltip: 'Song info',
-              icon: FluentIcons.info_24_filled,
-              fgColor: fgColor,
-              bgColor: bgColor,
-              onTap: song == null
-                  ? null
-                  : () => _openFromPlayer(context, SongInfo(song: song!)),
-            ),
-            _ActionBtn(
-              tooltip: 'Add to playlist',
-              icon: FluentIcons.receipt_add_24_filled,
-              fgColor: fgColor,
-              bgColor: bgColor,
-              onTap: song == null
-                  ? null
-                  : () async {
-                      await showDialog<void>(
-                        context: context,
-                        builder: (context) {
-                          return AddToPlaylistDialog(song: song!);
-                        },
-                      );
-                    },
-            ),
-            _ActionBtn(
-              tooltip: 'Now playing',
-              icon: FluentIcons.reading_list_24_filled,
-              fgColor: fgColor,
-              bgColor: bgColor,
-              onTap: () async {
-                await showModalBottomSheet<void>(
-                  context: context,
-                  backgroundColor: context.colorScheme.outlineVariant,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  showDragHandle: true,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(20.0),
-                      topRight: Radius.circular(20.0),
-                    ),
-                  ),
-                  builder: (BuildContext context) {
-                    return const NowPlayingView();
-                  },
-                );
-              },
-            ),
-          ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          child: Wrap(
+            spacing: 12.0,
+            runSpacing: 12.0,
+            children: [
+              Tooltip(
+                message: 'Song info',
+                child: _RoundBtn(
+                  color: fgColor,
+                  onTap: song == null
+                      ? null
+                      : () => _openFromPlayer(context, SongInfo(song: song!)),
+                  child: const Icon(FluentIcons.info_24_filled),
+                ),
+              ),
+              Tooltip(
+                message: 'Add to playlist',
+                child: _RoundBtn(
+                  color: fgColor,
+                  onTap: song == null
+                      ? null
+                      : () => showDialog<void>(
+                            context: context,
+                            builder: (context) =>
+                                AddToPlaylistDialog(song: song!),
+                          ),
+                  child: const Icon(FluentIcons.receipt_add_24_filled),
+                ),
+              ),
+              Tooltip(
+                message: 'Now playing',
+                child: _RoundBtn(
+                  color: fgColor,
+                  onTap: () => _showQueue(context),
+                  child: const Icon(FluentIcons.reading_list_24_filled),
+                ),
+              ),
+            ],
+          ),
         ),
         SizedBox(
-          height: context.screenHeight * .1,
+          height: context.screenHeight * .06,
         )
       ],
+    );
+  }
+}
+
+/// The bar over the cover: close the player, and the options for the song.
+class PlayerHeader extends StatelessWidget {
+  const PlayerHeader({super.key, required this.song, required this.color});
+
+  final Song? song;
+  final Color color;
+
+  Future<void> _showOptions(BuildContext context, Song song) {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.colorScheme.outlineVariant,
+      showDragHandle: true,
+      constraints: BoxConstraints(
+        minWidth: context.shortestSide,
+        maxWidth: context.shortestSide,
+        minHeight: 350.0,
+        maxHeight: 350.0,
+      ),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.0)),
+      ),
+      builder: (context) => SongTileOptions(song: song, queue: false),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final song = this.song;
+
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Close',
+          color: color,
+          icon: const Icon(FluentIcons.chevron_down_24_filled),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        Expanded(
+          child: Text(
+            'Now playing',
+            textAlign: TextAlign.center,
+            style: context.textTheme.labelMedium?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: 'More options',
+          icon: Icon(Icons.drag_handle_rounded, color: color),
+          onPressed: song == null ? null : () => _showOptions(context, song),
+        ),
+      ],
+    );
+  }
+}
+
+/// A round, see-through button in the rows under the progress bar.
+class _RoundBtn extends StatelessWidget {
+  const _RoundBtn({
+    required this.child,
+    required this.onTap,
+    this.color,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = color ?? context.colorScheme.onSurface;
+
+    return InkWell(
+      onTap: onTap,
+      customBorder: const CircleBorder(),
+      child: CircleAvatar(
+        radius: 24.0,
+        backgroundColor: foreground.withOpacity(.18),
+        foregroundColor:
+            onTap == null ? foreground.withOpacity(.4) : foreground,
+        child: child,
+      ),
     );
   }
 }
@@ -225,19 +302,30 @@ class DetailsText extends StatelessWidget {
     this.text,
     this.style,
     this.onTap,
+    this.icon,
   });
+  final IconData? icon;
   final String? text;
   final TextStyle? style;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final label = Text(
+    Widget label = Text(
       text ?? "Unknown",
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: style,
     );
+    if (icon != null) {
+      label = Row(
+        children: [
+          Icon(icon, size: 16.0, color: style?.color),
+          const SizedBox(width: 8.0),
+          Expanded(child: label),
+        ],
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -259,28 +347,25 @@ class FavoriteBtn extends ConsumerWidget {
     super.key,
     this.song,
     this.fgColor,
-    this.bgColor,
   });
   final Song? song;
   final Color? fgColor;
-  final Color? bgColor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final foreground = fgColor ?? context.colorScheme.onSurface;
     final asyncPlaylist = ref.watch(favoritesPlaylistProvider);
 
     return asyncPlaylist.when(
       data: (data) {
         final songIsLiked = data.songs.contains(song);
         return LikeButton(
-          size: 42,
+          size: 48,
           isLiked: songIsLiked,
           onTap: (isLiked) async {
             if (song == null) {
               return false;
             }
-
-            print(songIsLiked);
 
             final liked = await ref
                 .read(
@@ -301,8 +386,9 @@ class FavoriteBtn extends ConsumerWidget {
           },
           likeBuilder: (bool isLiked) {
             return CircleAvatar(
-              backgroundColor: fgColor,
-              foregroundColor: bgColor,
+              radius: 24.0,
+              backgroundColor: foreground.withOpacity(.18),
+              foregroundColor: foreground,
               child: Icon(
                 isLiked
                     ? FluentIcons.heart_24_filled
@@ -318,38 +404,6 @@ class FavoriteBtn extends ConsumerWidget {
       loading: () {
         return const SizedBox.shrink();
       },
-    );
-  }
-}
-
-/// A round button in the lower row of the full player.
-class _ActionBtn extends StatelessWidget {
-  const _ActionBtn({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-    this.fgColor,
-    this.bgColor,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onTap;
-  final Color? fgColor;
-  final Color? bgColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        child: CircleAvatar(
-          backgroundColor: fgColor,
-          foregroundColor: bgColor,
-          child: Icon(icon),
-        ),
-      ),
     );
   }
 }
