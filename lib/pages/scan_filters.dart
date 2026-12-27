@@ -41,7 +41,7 @@ class ScanFilters extends ConsumerWidget {
 
               return Dismissible(
                 key: ValueKey(filterPath),
-                onDismissed: (direction) async{
+                onDismissed: (direction) async {
                   // TODO: Dismiss Direction and Disable Direction
                   await ref
                       .read(songsFilterConfigsProvider.notifier)
@@ -111,6 +111,8 @@ class ScanFilters extends ConsumerWidget {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       useSafeArea: true,
+      // Keeps the blur and the colour inside the rounded corners.
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(20.0),
@@ -144,154 +146,150 @@ class FilterView extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final formKey = useMemoized(() => GlobalKey<FormBuilderState>());
-    return Container(
-      width: context.shortestSide,
-      height: 300.0 + context.viewInsets.bottom,
-      padding: EdgeInsets.only(
-        bottom: context.viewInsets.bottom,
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Positioned.fill(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-              child: Container(
-                color: context.colorScheme.surface.withOpacity(0.5),
-              ),
+    // As tall as its contents, above the keyboard or the navigation bar.
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+            child: Container(
+              color: context.colorScheme.surface.withOpacity(0.5),
             ),
           ),
-          Positioned.fill(
-            child: FormBuilder(
-              key: formKey,
-              initialValue:
-                  initialFilter?.toJson() ?? const <String, dynamic>{},
-              child: CustomScrollView(
-                slivers: <Widget>[
-                  SliverAppBar(
-                    pinned: true,
-                    actions: [
-                      IconButton(
-                        onPressed: () async {
-                          if (!context.mounted) {
-                            return;
-                          }
-                          // Validate and save the form values
-                          final validated =
-                              formKey.currentState?.saveAndValidate();
-                          if (validated != true) {
-                            return;
-                          }
+        ),
+        SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            16.0,
+            8.0,
+            16.0,
+            16.0 +
+                context.viewInsets.bottom +
+                MediaQuery.paddingOf(context).bottom,
+          ),
+          child: FormBuilder(
+            key: formKey,
+            // A new filter starts with the defaults of [PathFilter].
+            initialValue: initialFilter?.toJson() ??
+                const <String, dynamic>{'include': false, 'enabled': true},
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const BackButton(),
+                    IconButton(
+                      onPressed: () async {
+                        if (!context.mounted) {
+                          return;
+                        }
+                        // Validate and save the form values
+                        final validated =
+                            formKey.currentState?.saveAndValidate();
+                        if (validated != true) {
+                          return;
+                        }
 
-                          final filterMap = formKey.currentState?.value;
+                        final filterMap = formKey.currentState?.value;
 
-                          if (filterMap == null) {
-                            return;
-                          }
+                        if (filterMap == null) {
+                          return;
+                        }
 
-                          final pathFilter = PathFilter.fromJson(filterMap);
+                        final pathFilter = PathFilter.fromJson(filterMap);
 
-                          final bool added;
-                          if (initialFilter != null) {
-                            added = await ref
-                                .read(songsFilterConfigsProvider.notifier)
-                                .updatePath(initialFilter!, pathFilter);
-                          } else {
-                            added = await ref
-                                .read(songsFilterConfigsProvider.notifier)
-                                .addPath(pathFilter);
-                          }
+                        final bool added;
+                        if (initialFilter != null) {
+                          added = await ref
+                              .read(songsFilterConfigsProvider.notifier)
+                              .updatePath(initialFilter!, pathFilter);
+                        } else {
+                          added = await ref
+                              .read(songsFilterConfigsProvider.notifier)
+                              .addPath(pathFilter);
+                        }
 
-                          if (added) {
-                            Navigator.of(context).maybePop();
-                            context.showSnackBar(
-                              message:
-                                  "Filter ${initialFilter == null ? "added" : "updated"} successfully",
-                              icon: FluentIcons.checkmark_circle_24_filled,
-                            );
-                            return;
-                          }
-
-                          return context.showSnackBar(
-                            message: "Filter already exists",
+                        if (added) {
+                          Navigator.of(context).maybePop();
+                          context.showSnackBar(
+                            message:
+                                "Filter ${initialFilter == null ? "added" : "updated"} successfully",
+                            icon: FluentIcons.checkmark_circle_24_filled,
                           );
-                        },
-                        icon: const Icon(
-                          FluentIcons.checkmark_24_filled,
-                        ),
+                          return;
+                        }
+
+                        return context.showSnackBar(
+                          message: "Filter already exists",
+                        );
+                      },
+                      icon: const Icon(
+                        FluentIcons.checkmark_24_filled,
                       ),
+                    ),
+                  ],
+                ),
+                const Divider(),
+                FormBuilderTextField(
+                  name: 'path',
+                  validator: FormBuilderValidators.compose(
+                    [
+                      FormBuilderValidators.required(),
+                      (value) {
+                        if (value == null) {
+                          return "Must be a valid path";
+                        }
+
+                        if (!Directory(value).existsSync()) {
+                          return "Path not found";
+                        }
+
+                        return null;
+                      }
                     ],
-                    bottom: const PreferredSize(
-                      preferredSize: Size.fromHeight(5),
-                      child: Divider(),
+                  ),
+                  decoration: InputDecoration(
+                    fillColor: Colors.transparent,
+                    label: const Text("Path"),
+                    suffixIcon: IconButton(
+                      tooltip: 'Choose a folder',
+                      icon: const Icon(FluentIcons.folder_open_24_filled),
+                      onPressed: () async {
+                        String? selectedDirectory =
+                            await FilePicker.getDirectoryPath();
+
+                        if (selectedDirectory == null) {
+                          // User canceled the picker
+                          return;
+                        }
+
+                        formKey.currentState?.fields['path']
+                            ?.didChange(selectedDirectory);
+                      },
                     ),
                   ),
-                  SliverList.list(
-                    children: [
-                      FormBuilderTextField(
-                        name: 'path',
-                        validator: FormBuilderValidators.compose(
-                          [
-                            FormBuilderValidators.required(),
-                            (value) {
-                              if (value == null) {
-                                return "Must be a valid path";
-                              }
-
-                              if (!Directory(value).existsSync()) {
-                                return "Path not found";
-                              }
-
-                              return null;
-                            }
-                          ],
-                        ),
-                        decoration: InputDecoration(
-                          fillColor: Colors.transparent,
-                          label: const Text("Path"),
-                          suffix: GestureDetector(
-                            onTap: () async {
-                              String? selectedDirectory =
-                                  await FilePicker.getDirectoryPath();
-
-                              if (selectedDirectory == null) {
-                                // User canceled the picker
-                                return;
-                              }
-
-                              formKey.currentState?.fields['path']
-                                  ?.didChange(selectedDirectory);
-                            },
-                            child: const Icon(
-                              FluentIcons.folder_open_24_filled,
-                            ),
-                          ),
-                        ),
-                      ),
-                      FormBuilderSwitch(
-                        name: 'include',
-                        title: const Text("Include"),
-                        decoration: const InputDecoration(
-                          fillColor: Colors.transparent,
-                          enabledBorder: InputBorder.none,
-                        ),
-                      ),
-                      FormBuilderSwitch(
-                        name: 'enabled',
-                        title: const Text("Enable"),
-                        decoration: const InputDecoration(
-                          fillColor: Colors.transparent,
-                          enabledBorder: InputBorder.none,
-                        ),
-                      ),
-                    ],
+                ),
+                FormBuilderSwitch(
+                  name: 'include',
+                  title: const Text("Include"),
+                  decoration: const InputDecoration(
+                    fillColor: Colors.transparent,
+                    enabledBorder: InputBorder.none,
                   ),
-                ],
-              ),
+                ),
+                FormBuilderSwitch(
+                  name: 'enabled',
+                  title: const Text("Enable"),
+                  decoration: const InputDecoration(
+                    fillColor: Colors.transparent,
+                    enabledBorder: InputBorder.none,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
