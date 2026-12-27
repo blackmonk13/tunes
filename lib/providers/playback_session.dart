@@ -9,7 +9,11 @@ class _PlaybackSnapshot {
     required this.position,
     required this.loopMode,
     required this.shuffleEnabled,
+    this.repeats = const {},
   });
+
+  /// The plays left of each repeating item, by its index in the queue.
+  final Map<int, int> repeats;
 
   final List<int> songIds;
   final List<int> shuffleOrder;
@@ -25,6 +29,9 @@ class _PlaybackSnapshot {
         'positionMs': position.inMilliseconds,
         'loopMode': loopMode.index,
         'shuffleEnabled': shuffleEnabled,
+        'repeats': {
+          for (final entry in repeats.entries) '${entry.key}': entry.value,
+        },
       };
 
   static _PlaybackSnapshot? fromJson(Map<String, dynamic> json) {
@@ -36,6 +43,10 @@ class _PlaybackSnapshot {
         position: Duration(milliseconds: json['positionMs'] as int),
         loopMode: LoopMode.values[json['loopMode'] as int],
         shuffleEnabled: json['shuffleEnabled'] as bool,
+        repeats: {
+          for (final entry in (json['repeats'] as Map? ?? {}).entries)
+            int.parse(entry.key as String): entry.value as int,
+        },
       );
     } catch (_) {
       // A snapshot written by an older or damaged version is ignored.
@@ -80,7 +91,9 @@ Future<void> playbackSession(PlaybackSessionRef ref) async {
   final prefs = ref.read(sharedPreferencesProvider).requireValue;
   final isar = ref.read(isarProvider).requireValue;
 
-  await _restoreSession(player, prefs, isar);
+  // Created before the restore, so it follows the player from the start.
+  final repeats = ref.read(queueRepeatsProvider.notifier);
+  await _restoreSession(player, prefs, isar, repeats);
 
   _PlaybackSnapshot? snapshot() {
     final sequence = player.sequence;
@@ -92,8 +105,13 @@ Future<void> playbackSession(PlaybackSessionRef ref) async {
       shuffleOrder: List.of(player.shuffleIndices),
       index: index,
       position: player.position,
-      loopMode: player.loopMode,
+      loopMode: repeats.userLoopMode,
       shuffleEnabled: player.shuffleModeEnabled,
+      repeats: {
+        for (final entry in ref.read(queueRepeatsProvider).entries)
+          if (sequence.indexOf(entry.key) >= 0)
+            sequence.indexOf(entry.key): entry.value,
+      },
     );
   }
 
@@ -111,6 +129,8 @@ Future<void> playbackSession(PlaybackSessionRef ref) async {
     debounce?.cancel();
     debounce = Timer(_sessionSaveDebounce, save);
   }
+
+  ref.listen(queueRepeatsProvider, (_, __) => saveSoon());
 
   final subscriptions = [
     player.sequenceStream.listen((_) => saveSoon()),
@@ -138,6 +158,7 @@ Future<void> _restoreSession(
   AudioPlayer player,
   SharedPreferences prefs,
   Isar isar,
+  QueueRepeats repeats,
 ) async {
   final raw = prefs.getString(playbackSessionPrefsKey);
   if (raw == null) return;
@@ -202,4 +223,11 @@ Future<void> _restoreSession(
   }
   await player.setLoopMode(snapshot.loopMode);
   await player.setShuffleModeEnabled(snapshot.shuffleEnabled);
+
+  for (final entry in snapshot.repeats.entries) {
+    final index = newIndexOf[entry.key];
+    if (index != null) {
+      repeats.setTimes(player.sequence[index], entry.value);
+    }
+  }
 }

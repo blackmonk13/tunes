@@ -28,7 +28,11 @@ class AudioProgressBar extends StatelessWidget {
     this.inactiveTrackColor,
     this.thumbColor,
     this.disabledThumbColor,
+    this.sliderPadding,
   });
+
+  /// The space around the slider. Null keeps the slider's own inset.
+  final EdgeInsetsGeometry? sliderPadding;
   final Duration progress;
   final Duration total;
   final ValueChanged<Duration> onSeek;
@@ -63,6 +67,7 @@ class AudioProgressBar extends StatelessWidget {
 
     final slider = SliderTheme(
       data: SliderTheme.of(context).copyWith(
+        padding: sliderPadding,
         trackHeight: trackHeight, // This changes the track height
         activeTrackColor: activeTrackColor,
         inactiveTrackColor: inactiveTrackColor,
@@ -194,5 +199,3 @@ class AudioProgressBar extends StatelessWidget {
     }
   }
 }
-
-

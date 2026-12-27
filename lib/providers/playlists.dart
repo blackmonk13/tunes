@@ -60,12 +60,42 @@ class PlaylistsController extends _$PlaylistsController {
     return playlists.elementAt(index);
   }
 
+  /// Deletes the playlist. Its songs stay in the library.
   Future<bool> removePlaylist(int playlistId) async {
     final isar = ref.read(isarProvider).requireValue;
 
-    return isar.writeTxn(() async {
+    final removed = await isar.writeTxn(() async {
       return isar.playlists.delete(playlistId);
     });
+
+    ref.invalidateSelf();
+    await future;
+    return removed;
+  }
+
+  /// Renames [playlist], unless another playlist already has [name]. Names
+  /// differ by more than letter case.
+  Future<bool> renamePlaylist(Playlist playlist, String name) async {
+    if (name == favsPlaylistName) return false;
+
+    final isar = ref.read(isarProvider).requireValue;
+    final renamed = await isar.writeTxn(() async {
+      final other = await isar.playlists
+          .filter()
+          .nameEqualTo(name, caseSensitive: false)
+          .findFirst();
+      if (other != null && other.id != playlist.id) return false;
+
+      playlist.name = name;
+      await isar.playlists.put(playlist);
+      return true;
+    });
+
+    if (renamed) {
+      ref.invalidateSelf();
+      await future;
+    }
+    return renamed;
   }
 
   Future<bool> addToPlaylist(Playlist playlist, Song song) async {

@@ -1121,7 +1121,7 @@ final playHistoryProvider = Provider<void>.internal(
 );
 
 typedef PlayHistoryRef = ProviderRef<void>;
-String _$playbackSessionHash() => r'80cf8e5649e8665b1f4e615b81db2c59c54b0fe0';
+String _$playbackSessionHash() => r'c7f04dc858bdf5cd785e02059d179828a7c441d2';
 
 /// Restores the last queue into the player (paused), then keeps saving it.
 ///
@@ -2117,7 +2117,7 @@ final playbackControllerProvider =
 
 typedef _$PlaybackController = AsyncNotifier<List<int>>;
 String _$playlistsControllerHash() =>
-    r'f7cf635c39a9160100263a725da6dbb85998573b';
+    r'aecd83dc3c0334b8e81836352759e2a8b9ef0fae';
 
 /// See also [PlaylistsController].
 @ProviderFor(PlaylistsController)

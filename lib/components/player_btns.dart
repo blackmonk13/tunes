@@ -134,6 +134,7 @@ class NextBtn extends HookConsumerWidget {
 
     final onPressed = player.hasNext
         ? () async {
+            await ref.read(queueRepeatsProvider.notifier).cancelCurrent();
             await player.seekToNext();
           }
         : null;
@@ -179,6 +180,7 @@ class PreviousBtn extends HookConsumerWidget {
 
     final onPressed = player.hasPrevious
         ? () async {
+            await ref.read(queueRepeatsProvider.notifier).cancelCurrent();
             await player.seekToPrevious();
           }
         : null;
