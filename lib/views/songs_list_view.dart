@@ -1,10 +1,12 @@
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:isar/isar.dart';
 import 'package:tunes/components/add_to_playlist_dialog.dart';
 import 'package:tunes/components/common/error_view.dart';
 import 'package:tunes/components/options_view.dart';
+import 'package:tunes/components/selection_bar.dart';
 import 'package:tunes/components/song_labels_sheet.dart';
 import 'package:tunes/pages/song_info.dart';
 import 'package:tunes/providers/providers.dart';
@@ -14,6 +16,7 @@ import 'package:tunes/components/song_list_tile.dart';
 
 import 'package:tunes/components/sort_order_view.dart';
 import 'package:tunes/utils/media_query.dart';
+import 'package:tunes/utils/playlist_names.dart';
 import 'package:tunes/views/playlists_list_view.dart';
 
 class SongsList extends ConsumerWidget {
@@ -162,7 +165,7 @@ class SongsList extends ConsumerWidget {
   }
 }
 
-class SongsListView extends ConsumerWidget {
+class SongsListView extends HookConsumerWidget {
   const SongsListView({
     super.key,
     this.onTap,
@@ -197,7 +200,56 @@ class SongsListView extends ConsumerWidget {
       indices: indices,
     ));
 
-    return songsCountAsyncValue.when(
+    // The selected songs by id, in the order they were picked.
+    final selected = useState<Map<int, Song>>({});
+    final selecting = selected.value.isNotEmpty;
+
+    void toggle(Song song) {
+      final next = {...selected.value};
+      if (next.remove(song.id) == null) next[song.id] = song;
+      selected.value = next;
+    }
+
+    void clear() => selected.value = {};
+
+    Future<void> queue({required bool next}) async {
+      final songs = selected.value.values.toList();
+      final controller = ref.read(playbackControllerProvider.notifier);
+      final idle = ref.read(audioPlayerProvider).sequence.isEmpty;
+      clear();
+      if (idle) return controller.playSongs(songs);
+      return next
+          ? controller.insertMultipleSongsNext(songs)
+          : controller.addMultipleToQueue(songs);
+    }
+
+    Future<void> addToPlaylist() async {
+      final songs = selected.value.values.toList();
+      final added = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheet) {
+          Future<void> add(Playlist playlist) async {
+            await ref
+                .read(playlistsControllerProvider.notifier)
+                .addAllToPlaylist(playlist, songs);
+            if (sheet.mounted) {
+              Navigator.of(sheet).pop(playlist.displayName);
+            }
+          }
+
+          return PlaylistsListView(picking: true, onTap: add, onNew: add);
+        },
+      );
+      if (added == null || !context.mounted) return;
+      clear();
+      context.showSnackBar(
+        message: '${songs.length} '
+            '${songs.length == 1 ? 'song' : 'songs'} added to $added',
+      );
+    }
+
+    final list = songsCountAsyncValue.when(
       data: (itemCount) {
         if (itemCount == 0) {
           return Container(
@@ -238,10 +290,19 @@ class SongsListView extends ConsumerWidget {
                 final song = data.elementAt(indexInPage);
                 return SongListTile(
                   song: song,
-                  onTap: onTap,
-                  onDoubleTap: onDoubleTap,
-                  onLongPress: onLongPress,
-                  trailing: trailing?.call(song),
+                  onTap: selecting ? toggle : onTap,
+                  onDoubleTap: selecting ? null : onDoubleTap,
+                  onLongPress: onLongPress ?? toggle,
+                  color: selected.value.containsKey(song.id)
+                      ? context.colorScheme.secondaryContainer
+                      : Colors.transparent,
+                  trailing: selecting
+                      ? Icon(
+                          selected.value.containsKey(song.id)
+                              ? FluentIcons.checkmark_circle_24_filled
+                              : FluentIcons.circle_24_regular,
+                        )
+                      : trailing?.call(song),
                 );
               },
               error: (error, stackTrace) {
@@ -272,6 +333,27 @@ class SongsListView extends ConsumerWidget {
           },
         );
       },
+    );
+
+    // Back leaves the selection before it leaves the page.
+    return PopScope(
+      canPop: !selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) clear();
+      },
+      child: Column(
+        children: [
+          if (selecting)
+            SelectionBar(
+              count: selected.value.length,
+              onClose: clear,
+              onPlayNext: () => queue(next: true),
+              onQueue: () => queue(next: false),
+              onAddToPlaylist: addToPlaylist,
+            ),
+          Expanded(child: list),
+        ],
+      ),
     );
   }
 }
