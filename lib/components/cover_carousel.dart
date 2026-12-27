@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:gal/gal.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:tunes/components/common/error_view.dart';
 import 'package:tunes/providers/providers.dart';
@@ -9,7 +12,8 @@ import 'package:tunes/utils/extensions.dart';
 import 'package:tunes/utils/media_query.dart';
 
 /// The covers embedded in a song's file, as a carousel to swipe through, with
-/// buttons to add a cover from the device and to remove the one on show.
+/// buttons to add a cover from the device, and to save the one on show to the
+/// gallery or remove it.
 class CoverCarousel extends HookConsumerWidget {
   const CoverCarousel({
     super.key,
@@ -49,6 +53,24 @@ class CoverCarousel extends HookConsumerWidget {
             .add(song.filePath, bytes);
         if (context.mounted) context.showSnackBar(message: 'Cover added');
       }, 'Could not add the cover');
+    }
+
+    Future<void> saveCover(Uint8List bytes) async {
+      await run(() async {
+        if (!await Gal.hasPermission(toAlbum: true) &&
+            !await Gal.requestPermission(toAlbum: true)) {
+          throw Exception('No access to the gallery');
+        }
+        // The title becomes the file name, so it cannot hold these.
+        await Gal.putImageBytes(
+          bytes,
+          album: 'Tunes',
+          name: song.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_'),
+        );
+        if (context.mounted) {
+          context.showSnackBar(message: 'Cover saved to the gallery');
+        }
+      }, 'Could not save the cover');
     }
 
     Future<void> removeCover(int index) async {
@@ -118,8 +140,9 @@ class CoverCarousel extends HookConsumerWidget {
               ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12.0,
                 children: [
                   FilledButton.tonalIcon(
                     onPressed: busy.value ? null : addCover,
@@ -127,7 +150,13 @@ class CoverCarousel extends HookConsumerWidget {
                     label: const Text('Add cover'),
                   ),
                   if (covers.isNotEmpty) ...[
-                    const SizedBox(width: 12.0),
+                    OutlinedButton.icon(
+                      onPressed: busy.value
+                          ? null
+                          : () => saveCover(covers[current].bytes),
+                      icon: const Icon(FluentIcons.arrow_download_20_regular),
+                      label: const Text('Save'),
+                    ),
                     OutlinedButton.icon(
                       onPressed: busy.value ? null : () => removeCover(current),
                       icon: const Icon(FluentIcons.delete_20_regular),
