@@ -131,7 +131,19 @@ class PlaylistInfoPage extends HookConsumerWidget {
                   return Dismissible(
                     key: Key(song.filePath),
                     onDismissed: (direction) async {
-                      songs.value = [...songs.value]..remove(song);
+                      final before = songs.value;
+                      songs.value = [...before]..remove(song);
+                      // Undo may be pressed after this page is closed.
+                      final container = ProviderScope.containerOf(context);
+                      context.showUndoSnackBar(
+                        message: 'Removed ${song.title}',
+                        onUndo: () async {
+                          await container
+                              .read(playlistsControllerProvider.notifier)
+                              .restoreToPlaylist(playlist, song, before);
+                          if (context.mounted) songs.value = before;
+                        },
+                      );
                       await ref
                           .read(playlistsControllerProvider.notifier)
                           .removeFromPlaylist(playlist, song);

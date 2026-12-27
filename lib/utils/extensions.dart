@@ -115,6 +115,24 @@ extension ContextUtils on BuildContext {
     );
   }
 
+  /// Says what was just removed, with a button to put it back.
+  void showUndoSnackBar({
+    required String message,
+    required VoidCallback onUndo,
+  }) {
+    ScaffoldMessenger.of(this)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message, overflow: TextOverflow.ellipsis, maxLines: 2),
+          // A snack bar with a button would otherwise stay until pressed.
+          persist: false,
+          duration: const Duration(seconds: 5),
+          action: SnackBarAction(label: 'Undo', onPressed: onUndo),
+        ),
+      );
+  }
+
   void showErrorSnackBar({required String message}) {
     showSnackBar(
       message: message,
