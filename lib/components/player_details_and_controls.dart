@@ -15,6 +15,7 @@ import 'package:tunes/pages/label_info.dart';
 import 'package:tunes/pages/song_info.dart';
 import 'package:tunes/providers/providers.dart';
 import 'package:tunes/utils/extensions.dart';
+import 'package:tunes/utils/external_songs.dart';
 import 'package:tunes/utils/media_query.dart';
 import 'package:tunes/views/songs_list_view.dart';
 
@@ -55,6 +56,8 @@ class PlayerDetailsAndControls extends ConsumerWidget {
     final artist = song?.artist.value;
     final album = song?.album.value;
     final year = album?.releaseYear;
+    // A file opened from another app has nothing to show or edit in the library.
+    final inLibrary = song != null && !isExternal(song!);
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.end,
@@ -65,7 +68,9 @@ class PlayerDetailsAndControls extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => _openFromPlayer(context, SongInfo(song: song!)),
+              onTap: inLibrary
+                  ? () => _openFromPlayer(context, SongInfo(song: song!))
+                  : null,
               child: ScrollingText(
                 song?.title ?? "Unknown",
                 fadeEnd: true,
@@ -105,14 +110,15 @@ class PlayerDetailsAndControls extends ConsumerWidget {
                       AlbumInfoPage(album: album),
                     ),
           ),
-          SongLabelChips(
-            song: song!,
-            fgColor: fgColor,
-            onOpenLabel: (label) => _openFromPlayer(
-              context,
-              LabelInfoPage(label: label),
+          if (inLibrary)
+            SongLabelChips(
+              song: song!,
+              fgColor: fgColor,
+              onOpenLabel: (label) => _openFromPlayer(
+                context,
+                LabelInfoPage(label: label),
+              ),
             ),
-          ),
         ],
         PlayerProgressBar(
           color: fgColor,
@@ -128,10 +134,11 @@ class PlayerDetailsAndControls extends ConsumerWidget {
               runSpacing: 12.0,
               children: [
                 // The like button would otherwise take the whole row.
-                SizedBox.square(
-                  dimension: 48.0,
-                  child: FavoriteBtn(song: song, fgColor: fgColor),
-                ),
+                if (inLibrary)
+                  SizedBox.square(
+                    dimension: 48.0,
+                    child: FavoriteBtn(song: song, fgColor: fgColor),
+                  ),
                 ShuffleBtn(
                   filled: true,
                   builder: (icon, onTap) => _RoundBtn(
@@ -182,7 +189,7 @@ class PlayerDetailsAndControls extends ConsumerWidget {
                   message: 'Song info',
                   child: _RoundBtn(
                     color: fgColor,
-                    onTap: song == null
+                    onTap: !inLibrary
                         ? null
                         : () => _openFromPlayer(context, SongInfo(song: song!)),
                     child: const Icon(FluentIcons.info_24_filled),
@@ -192,7 +199,7 @@ class PlayerDetailsAndControls extends ConsumerWidget {
                   message: 'Add to playlist',
                   child: _RoundBtn(
                     color: fgColor,
-                    onTap: song == null
+                    onTap: !inLibrary
                         ? null
                         : () => showDialog<void>(
                               context: context,
@@ -288,7 +295,9 @@ class PlayerHeader extends StatelessWidget {
         IconButton(
           tooltip: 'More options',
           icon: Icon(Icons.drag_handle_rounded, color: color),
-          onPressed: song == null ? null : () => _showOptions(context, song),
+          onPressed: song == null || isExternal(song)
+              ? null
+              : () => _showOptions(context, song),
         ),
       ],
     );

@@ -91,11 +91,10 @@ Future<List<Song>> nowPlayingSongs(NowPlayingSongsRef ref) async {
     return [];
   }
 
-  final songs = await ref
-      .read(isarProvider)
-      .requireValue
-      .songs
-      .getAll(sequence.map(songIdOf).toList());
+  final songs = await songsByIds(
+    ref.read(isarProvider).requireValue,
+    sequence.map(songIdOf).toList(),
+  );
 
   return songs.whereType<Song>().toList();
 }
@@ -128,7 +127,7 @@ Future<List<QueueEntry>> queueEntries(QueueEntriesRef ref) async {
   final order = player.effectiveIndices;
   if (sequence.isEmpty) return [];
 
-  final songs = await isar.songs.getAll(sequence.map(songIdOf).toList());
+  final songs = await songsByIds(isar, sequence.map(songIdOf).toList());
 
   return [
     for (final index in order)
