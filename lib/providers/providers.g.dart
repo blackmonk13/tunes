@@ -1121,7 +1121,7 @@ final playHistoryProvider = Provider<void>.internal(
 );
 
 typedef PlayHistoryRef = ProviderRef<void>;
-String _$playbackSessionHash() => r'c7f04dc858bdf5cd785e02059d179828a7c441d2';
+String _$playbackSessionHash() => r'43c71dcceacea08661d116d8d597da990ec4ce8f';
 
 /// Restores the last queue into the player (paused), then keeps saving it.
 ///
@@ -2100,7 +2100,7 @@ final labelsControllerProvider =
 
 typedef _$LabelsController = AutoDisposeNotifier<void>;
 String _$playbackControllerHash() =>
-    r'fe0701d82b7f4460a0bd98afd9abd05f7a6c2798';
+    r'a4fbd2b46af073eb1fe9aee20fda8b9e2cbe3627';
 
 /// See also [PlaybackController].
 @ProviderFor(PlaybackController)
@@ -2117,7 +2117,7 @@ final playbackControllerProvider =
 
 typedef _$PlaybackController = AsyncNotifier<List<int>>;
 String _$playlistsControllerHash() =>
-    r'aecd83dc3c0334b8e81836352759e2a8b9ef0fae';
+    r'5b53b5dd10a0548e70ad0dacdb88cd47cf00cdd1';
 
 /// See also [PlaylistsController].
 @ProviderFor(PlaylistsController)
@@ -2133,7 +2133,7 @@ final playlistsControllerProvider = AutoDisposeAsyncNotifierProvider<
 );
 
 typedef _$PlaylistsController = AutoDisposeAsyncNotifier<List<Playlist>>;
-String _$favoritesPlaylistHash() => r'e20e247d953ba7c22c99288cb516aa4731516dbc';
+String _$favoritesPlaylistHash() => r'4ac1056606fb5306977a19ce8b86dbc89c6ebd24';
 
 /// See also [FavoritesPlaylist].
 @ProviderFor(FavoritesPlaylist)

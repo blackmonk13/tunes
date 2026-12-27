@@ -76,7 +76,14 @@ class NowPlayingView extends HookConsumerWidget {
     final scrollController = useScrollController();
     final hasScrolledToCurrent = useRef(false);
 
-    final entries = asyncEntries.valueOrNull ?? const <QueueEntry>[];
+    // The order just dropped, shown until the player reports it.
+    final dropped = useState<List<QueueEntry>?>(null);
+    useEffect(() {
+      dropped.value = null;
+      return null;
+    }, [asyncEntries.valueOrNull]);
+    final entries =
+        dropped.value ?? asyncEntries.valueOrNull ?? const <QueueEntry>[];
     final currentPosition = currentIndex == null
         ? -1
         : entries.indexWhere((entry) => entry.index == currentIndex);
@@ -134,13 +141,23 @@ class NowPlayingView extends HookConsumerWidget {
           Expanded(
             child: asyncEntries.when(
               skipLoadingOnReload: true,
-              data: (entries) {
+              data: (_) {
                 if (entries.isEmpty) {
                   return const Center(child: Text("The queue is empty"));
                 }
 
-                return ListView.builder(
-                  controller: scrollController,
+                return ReorderableListView.builder(
+                  scrollController: scrollController,
+                  // A long press on a song is taken, so rows have a handle.
+                  buildDefaultDragHandles: false,
+                  onReorderItem: (from, to) async {
+                    final moved = List.of(entries);
+                    moved.insert(to, moved.removeAt(from));
+                    dropped.value = moved;
+                    await ref
+                        .read(playbackControllerProvider.notifier)
+                        .moveQueueItem(from, to);
+                  },
                   itemExtent: _queueRowExtent,
                   itemCount: entries.length,
                   itemBuilder: (context, position) {
@@ -154,9 +171,11 @@ class NowPlayingView extends HookConsumerWidget {
                     final times = repeats[source] ?? 1;
 
                     return Opacity(
+                      key: source == null
+                          ? ValueKey(entry.index)
+                          : ObjectKey(source),
                       opacity: alreadyPlayed ? .5 : 1.0,
                       child: SongListTile(
-                        key: ValueKey(entry.index),
                         song: entry.song,
                         color: isCurrent
                             ? context.colorScheme.primaryContainer
@@ -206,6 +225,15 @@ class NowPlayingView extends HookConsumerWidget {
                               },
                               icon: const Icon(
                                 FluentIcons.dismiss_circle_24_filled,
+                              ),
+                            ),
+                            ReorderableDragStartListener(
+                              index: position,
+                              child: const Padding(
+                                padding: EdgeInsets.all(8.0),
+                                child: Icon(
+                                  FluentIcons.re_order_dots_vertical_24_regular,
+                                ),
                               ),
                             ),
                           ],

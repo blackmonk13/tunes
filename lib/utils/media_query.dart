@@ -101,6 +101,10 @@ class Playlist {
   late String name;
 
   final songs = IsarLinks<Song>();
+
+  /// The ids of [songs] in the order the user put them. Links have no order of
+  /// their own. Songs that are not listed come after, as added.
+  List<int> songOrder = [];
 }
 
 @collection
