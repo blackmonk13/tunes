@@ -626,6 +626,7 @@ class AddToPlaylistView extends ConsumerWidget {
           child: PlaylistsListView(
             onTap: onAddToPlaylist,
             onNew: onAddToPlaylist,
+            picking: true,
           ),
         ),
       ],

@@ -18,205 +18,79 @@ import 'package:tunes/utils/constants.dart';
 import 'package:tunes/utils/playlist_names.dart';
 import 'package:tunes/utils/smart_playlists.dart';
 
-class AsyncPlaylistView extends StatelessWidget {
-  const AsyncPlaylistView({
+/// One list of every playlist: a tile to make a new one, Favorites, the built-in smart playlists, then
+/// the user's own, smart and regular together.
+class PlaylistsListView extends ConsumerWidget {
+  const PlaylistsListView({
     super.key,
-    required this.asyncPlaylists,
     this.onTap,
     this.onNew,
     this.searchQuery = "",
-    this.showSmartPlaylists = false,
-    this.favorites,
-    this.customSmartPlaylists = const [],
+    this.picking = false,
   });
-  final AsyncValue<List<Playlist>> asyncPlaylists;
-  final bool showSmartPlaylists;
-
-  /// The smart playlists made from rules, shown after the built-in ones.
-  final List<SmartPlaylistDefinition> customSmartPlaylists;
-
-  /// Pinned above the smart playlists, and left out of the list below them.
-  final Playlist? favorites;
   final ValueChanged<Playlist>? onTap;
   final ValueChanged<Playlist>? onNew;
   final String searchQuery;
 
+  /// Whether a playlist is being chosen to add songs to. Smart playlists fill
+  /// themselves, so they are left out.
+  final bool picking;
+
   @override
-  Widget build(BuildContext context) {
-    final playlistsView = _buildPlaylists(context);
-    if (!showSmartPlaylists || searchQuery.isNotEmpty) return playlistsView;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final asyncPlaylists = ref.watch(playlistsControllerProvider);
+    final favorites = ref.watch(favoritesPlaylistProvider).valueOrNull;
+    final definitions = picking
+        ? const <SmartPlaylistDefinition>[]
+        : ref.watch(smartPlaylistStoreProvider);
 
-    return Column(
-      children: [
-        // The pinned playlists scroll on their own when there are many.
-        ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: context.screenHeight * .6),
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              if (favorites != null)
-                PlaylistListTile(playlist: favorites!, onTap: onTap),
-              for (final kind in SmartPlaylistKind.values)
-                ListTile(
-                  leading: Icon(kind.icon),
-                  title: Text(kind.title),
-                  subtitle: Text(kind.description),
-                  onTap: () {
-                    Navigator.of(context).push(
-                      routeTo(page: SmartPlaylistPage(kind: kind)),
-                    );
-                  },
-                ),
-              for (final definition in customSmartPlaylists)
-                ListTile(
-                  leading: const Icon(FluentIcons.filter_24_regular),
-                  title: Text(
-                    definition.name,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: Text(
-                    '${definition.rules.length} '
-                    '${definition.rules.length == 1 ? 'rule' : 'rules'}, '
-                    'match ${definition.matchAll ? 'all' : 'any'}',
-                  ),
-                  trailing: IconButton(
-                    tooltip: 'Edit rules',
-                    icon: const Icon(FluentIcons.edit_20_regular),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        routeTo(
-                          page: SmartPlaylistEditorPage(
-                            definition: definition,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  onTap: () {
-                    Navigator.of(context).push(
-                      routeTo(page: CustomSmartPlaylistPage(id: definition.id)),
-                    );
-                  },
-                ),
-              ListTile(
-                leading: const Icon(FluentIcons.add_circle_24_regular),
-                title: const Text('New smart playlist'),
-                subtitle: const Text('Fill a playlist from rules'),
-                onTap: () {
-                  Navigator.of(context).push(
-                    routeTo(page: const SmartPlaylistEditorPage()),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-        const Divider(height: 1.5),
-        Expanded(child: playlistsView),
-      ],
-    );
-  }
-
-  Widget _buildPlaylists(BuildContext context) {
     return asyncPlaylists.when(
       data: (data) {
-        List<Playlist> playlists = data;
+        final query = searchQuery.toLowerCase();
+        bool matches(String name) => name.toLowerCase().contains(query);
 
-        if (showSmartPlaylists && searchQuery.isEmpty && favorites != null) {
-          playlists = data.where((el) => el.name != favsPlaylistName).toList();
-        }
+        final own = <({String name, Widget tile})>[
+          for (final playlist in data)
+            if (playlist.name != favsPlaylistName &&
+                matches(playlist.displayName))
+              (
+                name: playlist.displayName,
+                tile: PlaylistListTile(playlist: playlist, onTap: onTap),
+              ),
+          for (final definition in definitions)
+            if (matches(definition.name))
+              (
+                name: definition.name,
+                tile: _CustomSmartPlaylistTile(definition: definition),
+              ),
+        ]..sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          );
 
-        if (searchQuery.isNotEmpty) {
-          playlists = data.where((el) {
-            for (final e in [el.displayName]) {
-              if (e.toLowerCase().contains(searchQuery.toLowerCase())) {
-                return true;
-              }
-            }
-            return false;
-          }).toList();
-        }
+        final tiles = <Widget>[
+          if (searchQuery.isEmpty) _NewPlaylistTile(onTap: () => _new(context)),
+          if (favorites != null && matches(favorites.displayName))
+            PlaylistListTile(playlist: favorites, onTap: onTap),
+          if (!picking)
+            for (final kind in SmartPlaylistKind.values)
+              if (matches(kind.title)) _SmartPlaylistTile(kind: kind),
+          for (final entry in own) entry.tile,
+        ];
 
-        // With nothing to search for and no playlists, the button to create
-        // one is still shown.
-        if (playlists.isEmpty && searchQuery.isNotEmpty) {
-          return Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const Spacer(),
-                Text(
-                  "No playlists yet",
-                  style: context.textTheme.bodyLarge?.copyWith(
-                    color: context.colorScheme.outline,
-                  ),
-                ),
-                const Spacer(),
-              ],
+        if (tiles.isEmpty) {
+          return Center(
+            child: Text(
+              "No playlists found",
+              style: context.textTheme.bodyLarge?.copyWith(
+                color: context.colorScheme.outline,
+              ),
             ),
           );
         }
 
-        return Column(
-          children: [
-            const SizedBox(
-              height: 16.0,
-            ),
-            MaterialButton(
-              minWidth: context.screenWidth - 32.0,
-              shape: StadiumBorder(
-                side: BorderSide(color: context.colorScheme.outline, width: .3),
-              ),
-              onPressed: () async {
-                final playlist = await showDialog<Playlist>(
-                  context: context,
-                  builder: (context) {
-                    return const NewPlaylistdialog();
-                  },
-                );
-
-                if (playlist == null) {
-                  return;
-                }
-
-                onNew?.call(playlist);
-              },
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(FluentIcons.add_20_regular),
-                  SizedBox(
-                    width: 8.0,
-                  ),
-                  Text("Create a New Playlist")
-                ],
-              ),
-            ),
-            Expanded(
-              child: playlists.isEmpty
-                  ? Center(
-                      child: Text(
-                        "No playlists yet",
-                        style: context.textTheme.bodyLarge?.copyWith(
-                          color: context.colorScheme.outline,
-                        ),
-                      ),
-                    )
-                  : ListView.builder(
-                      // padding: EdgeInsets.symmetric(horizontal: 16.0),
-                      itemCount: playlists.length,
-                      itemBuilder: (BuildContext context, int index) {
-                        final currentPlaylist = playlists[index];
-
-                        return PlaylistListTile(
-                          playlist: currentPlaylist,
-                          onTap: onTap,
-                        );
-                      },
-                    ),
-            ),
-          ],
+        return ListView.builder(
+          itemCount: tiles.length,
+          itemBuilder: (context, index) => tiles[index],
         );
       },
       error: (error, stackTrace) {
@@ -235,32 +109,105 @@ class AsyncPlaylistView extends StatelessWidget {
       },
     );
   }
+
+  /// Asks which kind of playlist to make, then makes it.
+  Future<void> _new(BuildContext context) async {
+    var smart = false;
+    if (!picking) {
+      final chosen = await showDialog<bool>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: const Text('New playlist'),
+          children: [
+            ListTile(
+              leading: const Icon(FluentIcons.music_note_2_24_regular),
+              title: const Text('Playlist'),
+              subtitle: const Text('Add the songs yourself'),
+              onTap: () => Navigator.of(context).pop(false),
+            ),
+            ListTile(
+              leading: const Icon(FluentIcons.filter_24_regular),
+              title: const Text('Smart playlist'),
+              subtitle: const Text('Fill it from rules'),
+              onTap: () => Navigator.of(context).pop(true),
+            ),
+          ],
+        ),
+      );
+      if (chosen == null || !context.mounted) return;
+      smart = chosen;
+    }
+
+    if (smart) {
+      await Navigator.of(context).push(
+        routeTo(page: const SmartPlaylistEditorPage()),
+      );
+      return;
+    }
+
+    final playlist = await showDialog<Playlist>(
+      context: context,
+      builder: (context) => const NewPlaylistdialog(),
+    );
+    if (playlist != null) onNew?.call(playlist);
+  }
 }
 
-class PlaylistsListView extends ConsumerWidget {
-  const PlaylistsListView({
-    super.key,
-    this.onTap,
-    this.onNew,
-    this.searchQuery = "",
-  });
-  final ValueChanged<Playlist>? onTap;
-  final ValueChanged<Playlist>? onNew;
-  final String searchQuery;
+String _songCount(int count) => count == 1 ? '1 song' : '$count songs';
+
+/// The square in front of a playlist that has no covers of its own.
+class _PlaylistIcon extends StatelessWidget {
+  const _PlaylistIcon(this.icon, {this.outlined = false});
+
+  final IconData icon;
+  final bool outlined;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final favorites = ref.watch(favoritesPlaylistProvider).valueOrNull;
-    final asyncPlaylists = ref.watch(playlistsControllerProvider);
+  Widget build(BuildContext context) {
+    return Container(
+      width: 50,
+      height: 50,
+      decoration: BoxDecoration(
+        color: outlined ? null : context.colorScheme.primaryContainer,
+        border: outlined
+            ? Border.all(color: context.colorScheme.outlineVariant)
+            : null,
+        borderRadius: BorderRadius.circular(16.0),
+      ),
+      child: Icon(
+        icon,
+        color: outlined
+            ? context.colorScheme.onSurface
+            : context.colorScheme.onPrimaryContainer,
+      ),
+    );
+  }
+}
 
-    return AsyncPlaylistView(
-      asyncPlaylists: asyncPlaylists,
-      searchQuery: searchQuery,
+/// The row every playlist is shown as, whatever its kind.
+class _PlaylistRow extends StatelessWidget {
+  const _PlaylistRow({
+    required this.leading,
+    required this.title,
+    required this.count,
+    required this.onTap,
+  });
+
+  final Widget leading;
+  final String title;
+
+  /// Null while the songs are still being counted.
+  final int? count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
       onTap: onTap,
-      onNew: onNew,
-      showSmartPlaylists: true,
-      favorites: favorites,
-      customSmartPlaylists: ref.watch(smartPlaylistStoreProvider),
+      leading: leading,
+      title: Text(title, overflow: TextOverflow.ellipsis, maxLines: 3),
+      subtitle: Text(count == null ? '' : _songCount(count!)),
+      trailing: const Icon(FluentIcons.chevron_right_20_regular),
     );
   }
 }
@@ -277,44 +224,75 @@ class PlaylistListTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ListTile(
-      onTap: () {
-        onTap?.call(playlist);
-      },
-      leading: PlaylistThumbnail(
-        playlist: playlist,
-        size: 50,
-        hasBorder: true,
-        borderRadius: BorderRadius.circular(20.0),
-      ),
-      title: Text(
-        playlist.displayName,
-        overflow: TextOverflow.ellipsis,
-        maxLines: 3,
-      ),
-      subtitle: Text(
-        (() {
-          final songCount = playlist.songs.length;
+    return _PlaylistRow(
+      onTap: () => onTap?.call(playlist),
+      leading: playlist.name == favsPlaylistName
+          ? const _PlaylistIcon(FluentIcons.heart_24_filled)
+          : PlaylistThumbnail(
+              playlist: playlist,
+              size: 50,
+              hasBorder: true,
+              borderRadius: BorderRadius.circular(20.0),
+            ),
+      title: playlist.displayName,
+      count: playlist.songs.length,
+    );
+  }
+}
 
-          if (songCount == 1) {
-            return "$songCount song";
-          }
-          return "$songCount songs";
-        })(),
-        overflow: TextOverflow.ellipsis,
-        maxLines: 1,
-      ),
-      // This Widget will query/load image.
-      // You can use/create your own widget/method using [queryArtwork].
-      // leading: SongArtwork(
-      //   id: playlist.id,
-      //   type: ArtworkType.PLAYLIST,
-      //   borderRadius: BorderRadius.circular(20.0),
-      //   size: 50,
-      //   width: 50,
-      //   height: 50,
-      //   hasBorder: true,
-      // ),
+class _SmartPlaylistTile extends ConsumerWidget {
+  const _SmartPlaylistTile({required this.kind});
+
+  final SmartPlaylistKind kind;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return _PlaylistRow(
+      leading: _PlaylistIcon(kind.icon),
+      title: kind.title,
+      count: ref.watch(smartPlaylistSongsProvider(kind)).valueOrNull?.length,
+      onTap: () {
+        Navigator.of(context).push(
+          routeTo(page: SmartPlaylistPage(kind: kind)),
+        );
+      },
+    );
+  }
+}
+
+class _CustomSmartPlaylistTile extends ConsumerWidget {
+  const _CustomSmartPlaylistTile({required this.definition});
+
+  final SmartPlaylistDefinition definition;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final songs = ref.watch(customSmartPlaylistSongsProvider(definition.id));
+
+    return _PlaylistRow(
+      leading: const _PlaylistIcon(FluentIcons.filter_24_regular),
+      title: definition.name,
+      count: songs.valueOrNull?.length,
+      onTap: () {
+        Navigator.of(context).push(
+          routeTo(page: CustomSmartPlaylistPage(id: definition.id)),
+        );
+      },
+    );
+  }
+}
+
+class _NewPlaylistTile extends StatelessWidget {
+  const _NewPlaylistTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      onTap: onTap,
+      leading: const _PlaylistIcon(FluentIcons.add_24_regular, outlined: true),
+      title: const Text('New'),
     );
   }
 }
