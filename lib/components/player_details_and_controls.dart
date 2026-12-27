@@ -119,86 +119,98 @@ class PlayerDetailsAndControls extends ConsumerWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Wrap(
-            spacing: 12.0,
-            runSpacing: 12.0,
-            children: [
-              FavoriteBtn(song: song, fgColor: fgColor),
-              ShuffleBtn(
-                filled: true,
-                builder: (icon, onTap) => _RoundBtn(
-                  color: fgColor,
-                  onTap: onTap,
-                  child: icon,
+          child: SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 12.0,
+              runSpacing: 12.0,
+              children: [
+                // The like button would otherwise take the whole row.
+                SizedBox.square(
+                  dimension: 48.0,
+                  child: FavoriteBtn(song: song, fgColor: fgColor),
                 ),
-              ),
-              RepeatBtn(
-                filled: true,
-                builder: (icon, onTap) => _RoundBtn(
-                  color: fgColor,
-                  onTap: onTap,
-                  child: icon,
+                ShuffleBtn(
+                  filled: true,
+                  builder: (icon, onTap) => _RoundBtn(
+                    color: fgColor,
+                    onTap: onTap,
+                    child: icon,
+                  ),
                 ),
-              ),
-              PreviousBtn(
-                alwaysShow: true,
-                builder: (icon, onTap) => _RoundBtn(
-                  color: fgColor,
-                  onTap: onTap,
-                  child: icon,
+                RepeatBtn(
+                  filled: true,
+                  builder: (icon, onTap) => _RoundBtn(
+                    color: fgColor,
+                    onTap: onTap,
+                    child: icon,
+                  ),
                 ),
-              ),
-              NextBtn(
-                alwaysShow: true,
-                builder: (icon, onTap) => _RoundBtn(
-                  color: fgColor,
-                  onTap: onTap,
-                  child: icon,
+                PreviousBtn(
+                  alwaysShow: true,
+                  builder: (icon, onTap) => _RoundBtn(
+                    color: fgColor,
+                    onTap: onTap,
+                    child: icon,
+                  ),
                 ),
-              ),
-            ],
+                NextBtn(
+                  alwaysShow: true,
+                  builder: (icon, onTap) => _RoundBtn(
+                    color: fgColor,
+                    onTap: onTap,
+                    child: icon,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 12.0),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Wrap(
-            spacing: 12.0,
-            runSpacing: 12.0,
-            children: [
-              Tooltip(
-                message: 'Song info',
-                child: _RoundBtn(
-                  color: fgColor,
-                  onTap: song == null
-                      ? null
-                      : () => _openFromPlayer(context, SongInfo(song: song!)),
-                  child: const Icon(FluentIcons.info_24_filled),
+          child: SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 12.0,
+              runSpacing: 12.0,
+              children: [
+                Tooltip(
+                  message: 'Song info',
+                  child: _RoundBtn(
+                    color: fgColor,
+                    onTap: song == null
+                        ? null
+                        : () => _openFromPlayer(context, SongInfo(song: song!)),
+                    child: const Icon(FluentIcons.info_24_filled),
+                  ),
                 ),
-              ),
-              Tooltip(
-                message: 'Add to playlist',
-                child: _RoundBtn(
-                  color: fgColor,
-                  onTap: song == null
-                      ? null
-                      : () => showDialog<void>(
-                            context: context,
-                            builder: (context) =>
-                                AddToPlaylistDialog(song: song!),
-                          ),
-                  child: const Icon(FluentIcons.receipt_add_24_filled),
+                Tooltip(
+                  message: 'Add to playlist',
+                  child: _RoundBtn(
+                    color: fgColor,
+                    onTap: song == null
+                        ? null
+                        : () => showDialog<void>(
+                              context: context,
+                              builder: (context) =>
+                                  AddToPlaylistDialog(song: song!),
+                            ),
+                    child: const Icon(FluentIcons.receipt_add_24_filled),
+                  ),
                 ),
-              ),
-              Tooltip(
-                message: 'Now playing',
-                child: _RoundBtn(
-                  color: fgColor,
-                  onTap: () => _showQueue(context),
-                  child: const Icon(FluentIcons.reading_list_24_filled),
+                Tooltip(
+                  message: 'Now playing',
+                  child: _RoundBtn(
+                    color: fgColor,
+                    onTap: () => _showQueue(context),
+                    child: const Icon(FluentIcons.reading_list_24_filled),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         SizedBox(
