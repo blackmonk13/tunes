@@ -11,6 +11,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import 'package:isar/isar.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:tunes/utils/queue_shuffle_order.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:mime/mime.dart';
 import 'package:mpeg_codec/mpeg_codec.dart';

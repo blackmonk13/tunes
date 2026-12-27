@@ -6,7 +6,7 @@ part of 'providers.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$appPermissionsHash() => r'e91b5a9f798afe6086ebcddcda2006ac15b2bb1f';
+String _$appPermissionsHash() => r'456057e9fa9f730b862d220923f4a4e53b093c88';
 
 /// See also [appPermissions].
 @ProviderFor(appPermissions)
@@ -917,7 +917,7 @@ class _SongLabelsProviderElement
   int get songId => (origin as SongLabelsProvider).songId;
 }
 
-String _$audioPlayerHash() => r'98f6e2d720cf9b635687e9ef8797288f103dcd48';
+String _$audioPlayerHash() => r'cb7d1a0220e0eac1c6dcfea030cb5be635b9d11f';
 
 /// See also [audioPlayer].
 @ProviderFor(audioPlayer)
@@ -2100,7 +2100,7 @@ final labelsControllerProvider =
 
 typedef _$LabelsController = AutoDisposeNotifier<void>;
 String _$playbackControllerHash() =>
-    r'27f018116487c8dc80693ac55d14f7e4c216c31b';
+    r'fe0701d82b7f4460a0bd98afd9abd05f7a6c2798';
 
 /// See also [PlaybackController].
 @ProviderFor(PlaybackController)
