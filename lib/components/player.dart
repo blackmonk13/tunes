@@ -82,7 +82,7 @@ class PlayerPage extends ConsumerWidget {
   }
 }
 
-class _PlayerLayout extends StatelessWidget {
+class _PlayerLayout extends ConsumerWidget {
   const _PlayerLayout({required this.song, this.fgColor, this.bgColor});
 
   final Song? song;
@@ -90,68 +90,83 @@ class _PlayerLayout extends StatelessWidget {
   final Color? bgColor;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final song = this.song;
     final background = bgColor ?? context.colorScheme.surface;
     final foreground = fgColor ?? context.colorScheme.onSurface;
     final artSize = context.shortestSide;
 
-    return ColoredBox(
-      color: background,
-      child: Stack(
-        children: [
-          Positioned(
-            top: 0,
-            width: artSize,
-            height: artSize,
-            child: song == null
-                ? SongArtworkLoading(width: artSize, height: artSize)
-                : Hero(
-                    tag: "player_img",
-                    child: Thumbnail(
-                      thumbnail: song.thumbnailPath,
-                      width: artSize,
-                      height: artSize,
-                      filterQuality: FilterQuality.high,
+    /// Swiping left goes to the next song, and right to the one before.
+    Future<void> swiped(DragEndDetails details) async {
+      final velocity = details.primaryVelocity ?? 0;
+      if (velocity.abs() < 300) return;
+
+      final player = ref.read(audioPlayerProvider);
+      await ref.read(queueRepeatsProvider.notifier).cancelCurrent();
+      await (velocity < 0 ? player.seekToNext() : player.seekToPrevious());
+    }
+
+    // The progress bar takes the drags that start on it.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragEnd: swiped,
+      child: ColoredBox(
+        color: background,
+        child: Stack(
+          children: [
+            Positioned(
+              top: 0,
+              width: artSize,
+              height: artSize,
+              child: song == null
+                  ? SongArtworkLoading(width: artSize, height: artSize)
+                  : Hero(
+                      tag: "player_img",
+                      child: Thumbnail(
+                        thumbnail: song.thumbnailPath,
+                        width: artSize,
+                        height: artSize,
+                        filterQuality: FilterQuality.high,
+                      ),
                     ),
+            ),
+            // The bottom of the cover melts into the background, and the top is
+            // shaded so the header stays readable on any picture.
+            Positioned(
+              top: 0,
+              width: artSize,
+              height: artSize,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0, .25, .7, 1],
+                    colors: [
+                      background.withOpacity(.6),
+                      background.withOpacity(0),
+                      background.withOpacity(0),
+                      background,
+                    ],
                   ),
-          ),
-          // The bottom of the cover melts into the background, and the top is
-          // shaded so the header stays readable on any picture.
-          Positioned(
-            top: 0,
-            width: artSize,
-            height: artSize,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [0, .25, .7, 1],
-                  colors: [
-                    background.withOpacity(.6),
-                    background.withOpacity(0),
-                    background.withOpacity(0),
-                    background,
-                  ],
                 ),
               ),
             ),
-          ),
-          Positioned.fill(
-            child: PlayerDetailsAndControls(
-              song: song,
-              fgColor: foreground,
-              bgColor: background,
+            Positioned.fill(
+              child: PlayerDetailsAndControls(
+                song: song,
+                fgColor: foreground,
+                bgColor: background,
+              ),
             ),
-          ),
-          Positioned(
-            top: MediaQueryData.fromView(View.of(context)).padding.top + 8.0,
-            left: 12.0,
-            right: 12.0,
-            child: PlayerHeader(song: song, color: foreground),
-          ),
-        ],
+            Positioned(
+              top: MediaQueryData.fromView(View.of(context)).padding.top + 8.0,
+              left: 12.0,
+              right: 12.0,
+              child: PlayerHeader(song: song, color: foreground),
+            ),
+          ],
+        ),
       ),
     );
   }
