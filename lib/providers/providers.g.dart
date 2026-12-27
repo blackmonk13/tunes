@@ -1069,7 +1069,7 @@ final playerShuffleIndicesProvider = StreamProvider<List<int>>.internal(
 );
 
 typedef PlayerShuffleIndicesRef = StreamProviderRef<List<int>>;
-String _$nowPlayingSongsHash() => r'00ae20c2331992cb77e0aa5e67353bd21bacf97e';
+String _$nowPlayingSongsHash() => r'106a92cff0f597156a32783dcacc730e343bfe74';
 
 /// The songs currently in the player queue, in playlist order.
 ///
@@ -1086,7 +1086,7 @@ final nowPlayingSongsProvider = FutureProvider<List<Song>>.internal(
 );
 
 typedef NowPlayingSongsRef = FutureProviderRef<List<Song>>;
-String _$queueEntriesHash() => r'2c4ec17e5860b536c35f5cddbbdf352935fa9847';
+String _$queueEntriesHash() => r'3f5b787e2ceeeca0341704fe8cf5d13607f53c3e';
 
 /// The queue in playback order: the shuffle order when shuffle is on.
 ///
