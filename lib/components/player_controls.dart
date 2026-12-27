@@ -79,6 +79,8 @@ class PlayerProgressBar extends ConsumerWidget {
       child: AudioProgressBar(
         trackHeight: 5.0,
         enabledThumbRadius: 9.0,
+        // The track starts where the title and the time do.
+        sliderPadding: EdgeInsets.zero,
         activeTrackColor: progressColor.withOpacity(.4),
         inactiveTrackColor: progressColor.withOpacity(.3),
         thumbColor: progressColor,
@@ -100,25 +102,22 @@ class PlayerProgressBar extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SizedBox(height: 40.0, child: slider),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8.0),
-                      child: Text.rich(
-                        TextSpan(
-                          style: textTheme?.copyWith(
-                            color: progressColor.withOpacity(.8),
-                          ),
-                          children: [
-                            TextSpan(
-                              text: progress,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: progressColor,
-                              ),
-                            ),
-                            const TextSpan(text: "  /  "),
-                            TextSpan(text: total),
-                          ],
+                    Text.rich(
+                      TextSpan(
+                        style: textTheme?.copyWith(
+                          color: progressColor.withOpacity(.8),
                         ),
+                        children: [
+                          TextSpan(
+                            text: progress,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: progressColor,
+                            ),
+                          ),
+                          const TextSpan(text: "  /  "),
+                          TextSpan(text: total),
+                        ],
                       ),
                     ),
                   ],
