@@ -55,12 +55,17 @@ class PlayerControls extends StatelessWidget {
   }
 }
 
+/// The progress bar and times, with the round play button beside them.
 class PlayerProgressBar extends ConsumerWidget {
   const PlayerProgressBar({
     super.key,
     this.color,
+    this.onColor,
   });
   final Color? color;
+
+  /// The colour of the icon on the play button, which is filled with [color].
+  final Color? onColor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,20 +75,13 @@ class PlayerProgressBar extends ConsumerWidget {
     final progressColor = color ?? context.colorScheme.onSurface;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16.0),
+      padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 8.0),
       child: AudioProgressBar(
-        trackHeight: 3.0,
-        enabledThumbRadius: 10.0,
-        activeTrackColor: progressColor.withOpacity(.8),
-        inactiveTrackColor: progressColor.withOpacity(.6),
+        trackHeight: 5.0,
+        enabledThumbRadius: 9.0,
+        activeTrackColor: progressColor.withOpacity(.4),
+        inactiveTrackColor: progressColor.withOpacity(.3),
         thumbColor: progressColor,
-        progressTextStyle: textTheme?.copyWith(
-          color: progressColor.withOpacity(.7),
-        ),
-        totalTextStyle: textTheme?.copyWith(
-          color: progressColor,
-        ),
-        durationDisplay: DurationDisplay.left,
         progress: asyncPosition.when(
           data: (data) => data,
           error: (error, stackTrace) => Duration.zero,
@@ -94,48 +92,55 @@ class PlayerProgressBar extends ConsumerWidget {
           await player.seek(value);
         },
         builder: (slider, progress, total) {
-          return SizedBox(
-            width: context.screenWidth,
-            height: 100.0,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Positioned(
-                  left: 28.0,
-                  bottom: 15.0,
-                  child: Text.rich(
-                    TextSpan(
-                      style: textTheme?.copyWith(
-                        color: progressColor.withOpacity(.7),
-                      ),
-                      children: [
+          return Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(height: 40.0, child: slider),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8.0),
+                      child: Text.rich(
                         TextSpan(
-                          text: progress,
                           style: textTheme?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: progressColor
+                            color: progressColor.withOpacity(.8),
                           ),
+                          children: [
+                            TextSpan(
+                              text: progress,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: progressColor,
+                              ),
+                            ),
+                            const TextSpan(text: "  /  "),
+                            TextSpan(text: total),
+                          ],
                         ),
-                        const TextSpan(text: "  /  "),
-                        TextSpan(text: total),
-                      ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16.0),
+              Material(
+                color: progressColor,
+                shape: const CircleBorder(),
+                child: SizedBox.square(
+                  dimension: 80.0,
+                  child: Center(
+                    child: PlayPauseBtn(
+                      size: 36.0,
+                      playIcon: FluentIcons.play_24_filled,
+                      pauseIcon: FluentIcons.pause_24_filled,
+                      color: onColor ?? context.colorScheme.surface,
                     ),
                   ),
                 ),
-                Positioned(
-                  left: 0,
-                  width: context.screenWidth - 85,
-                  child: slider,
-                ),
-                Positioned(
-                  right: 8.0,
-                  child: PlayPauseBtn(
-                    size: 72.0,
-                    color: color,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           );
         },
       ),
