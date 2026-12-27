@@ -7,6 +7,7 @@ import 'package:tunes/components/now_playing_view.dart';
 import 'package:tunes/components/player_btns.dart';
 import 'package:tunes/components/player_controls.dart';
 import 'package:tunes/components/scrolling_text.dart';
+import 'package:tunes/components/sleep_timer_dialog.dart';
 import 'package:tunes/components/song_label_chips.dart';
 import 'package:tunes/pages/album_info.dart';
 import 'package:tunes/pages/artist_info.dart';
@@ -207,6 +208,22 @@ class PlayerDetailsAndControls extends ConsumerWidget {
                     color: fgColor,
                     onTap: () => _showQueue(context),
                     child: const Icon(FluentIcons.reading_list_24_filled),
+                  ),
+                ),
+                Tooltip(
+                  message: 'Sleep timer',
+                  child: _RoundBtn(
+                    color: fgColor,
+                    onTap: () => showDialog<void>(
+                      context: context,
+                      builder: (context) => const SleepTimerDialog(),
+                    ),
+                    // Filled while a timer is set.
+                    child: Icon(
+                      ref.watch(sleepTimerProvider) == null
+                          ? FluentIcons.timer_24_regular
+                          : FluentIcons.timer_24_filled,
+                    ),
                   ),
                 ),
               ],
