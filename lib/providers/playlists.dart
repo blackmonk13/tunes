@@ -118,6 +118,38 @@ class PlaylistsController extends _$PlaylistsController {
     await future;
   }
 
+  /// Adds [songs] in the order given. Those already in [playlist] stay where
+  /// they are.
+  Future<void> addAllToPlaylist(Playlist playlist, List<Song> songs) async {
+    final isar = ref.read(isarProvider).requireValue;
+    await playlist.songs.load();
+    final added = [
+      for (final song in songs)
+        if (playlist.songs.add(song)) song,
+    ];
+
+    await isar.writeTxn(() async {
+      await playlist.songs.save();
+      final stored = await isar.playlists.get(playlist.id);
+      if (stored == null) return;
+      // Songs without a place come by id, so keep the order they were picked.
+      await stored.songs.load();
+      final ids = {for (final song in added) song.id};
+      final before = inOrder(
+        stored.songs.where((song) => !ids.contains(song.id)),
+        stored.songOrder,
+        (song) => song.id,
+      );
+      stored.songOrder = [for (final song in before) song.id, ...ids];
+      playlist.songOrder = stored.songOrder;
+      await isar.playlists.put(stored);
+    });
+
+    ref.invalidate(favoritesPlaylistProvider);
+    ref.invalidateSelf();
+    await future;
+  }
+
   Future<bool> addToPlaylist(Playlist playlist, Song song) async {
     final isar = ref.read(isarProvider).requireValue;
     final added = playlist.songs.add(song);

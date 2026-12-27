@@ -2117,7 +2117,7 @@ final playbackControllerProvider =
 
 typedef _$PlaybackController = AsyncNotifier<List<int>>;
 String _$playlistsControllerHash() =>
-    r'19a8589e17bdcaf0ee0d29b77a3431d7a893400d';
+    r'b46f48127f55c7f9f775d0abd808fc25afcfa879';
 
 /// See also [PlaylistsController].
 @ProviderFor(PlaylistsController)
