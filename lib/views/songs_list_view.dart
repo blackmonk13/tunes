@@ -390,7 +390,7 @@ class SongTileOptions extends ConsumerWidget {
                 } else {
                   await ref
                       .read(playbackControllerProvider.notifier)
-                      .addAndPlayNext(song);
+                      .insertSongNext(song);
                   if (context.mounted) Navigator.of(context).maybePop();
                   return;
                 }
