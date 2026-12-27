@@ -1,8 +1,12 @@
 part of 'providers.dart';
 
+/// The one shuffle order of the player. It has to be passed to every
+/// `setAudioSources` call, which would otherwise replace it with a default one.
+final queueShuffleOrderProvider = Provider((ref) => QueueShuffleOrder());
+
 @Riverpod(keepAlive: true)
 AudioPlayer audioPlayer(AudioPlayerRef ref) {
-  final player = AudioPlayer();
+  final player = AudioPlayer(shuffleOrder: ref.watch(queueShuffleOrderProvider));
   ref.onDispose(player.dispose);
   return player;
 }
@@ -207,7 +211,9 @@ class PlaybackController extends _$PlaybackController {
             .clamp(0, songs.length - 1);
 
     await _player.setShuffleModeEnabled(false);
-    await _player.setAudioSources(sources, initialIndex: startIndex);
+    await _player.setAudioSources(sources,
+        initialIndex: startIndex,
+        shuffleOrder: ref.read(queueShuffleOrderProvider));
     unawaited(_player.play());
   }
 
@@ -229,19 +235,6 @@ class PlaybackController extends _$PlaybackController {
       }
     } else {
       await _player.seek(Duration.zero, index: startIndex);
-    }
-    unawaited(_player.play());
-  }
-
-  Future<void> addAndPlayNext(Song song) async {
-    final source = songToAudioSource(song);
-    final currentIndex = _player.currentIndex;
-    if (currentIndex != null) {
-      await _player.insertAudioSource(currentIndex + 1, source);
-      await _player.seekToNext();
-    } else {
-      await _player.addAudioSource(source);
-      await _player.seek(Duration.zero, index: 0);
     }
     unawaited(_player.play());
   }
@@ -333,10 +326,12 @@ class PlaybackController extends _$PlaybackController {
     await _player.seek(Duration.zero, index: index);
   }
 
+  /// Queues [song] to play after the current one, without interrupting it.
   Future<void> insertSongNext(Song song) async {
     final source = songToAudioSource(song);
     final currentIndex = _player.currentIndex;
     if (currentIndex != null) {
+      ref.read(queueShuffleOrderProvider).insertNextAfter(currentIndex);
       await _player.insertAudioSource(currentIndex + 1, source);
     } else {
       await _player.addAudioSource(source);
@@ -347,6 +342,7 @@ class PlaybackController extends _$PlaybackController {
     final sources = songs.map(songToAudioSource).toList();
     final currentIndex = _player.currentIndex;
     if (currentIndex != null) {
+      ref.read(queueShuffleOrderProvider).insertNextAfter(currentIndex);
       await _player.insertAudioSources(currentIndex + 1, sources);
     } else {
       await _player.addAudioSources(sources);
