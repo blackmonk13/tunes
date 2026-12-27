@@ -55,30 +55,6 @@ class _PlaybackSnapshot {
   }
 }
 
-/// A [ShuffleOrder] that starts from a saved order instead of a random one.
-///
-/// just_audio clears the order and calls `insert(0, length)` when the sources
-/// are set, so the saved order is applied on that first insert.
-class _RestoredShuffleOrder extends DefaultShuffleOrder {
-  _RestoredShuffleOrder(this._restored);
-
-  List<int>? _restored;
-
-  @override
-  void insert(int index, int count) {
-    final restored = _restored;
-    if (restored != null &&
-        indices.isEmpty &&
-        index == 0 &&
-        count == restored.length) {
-      indices.addAll(restored);
-      _restored = null;
-      return;
-    }
-    super.insert(index, count);
-  }
-}
-
 const _sessionSaveDebounce = Duration(milliseconds: 500);
 const _sessionPositionInterval = Duration(seconds: 5);
 
@@ -93,7 +69,13 @@ Future<void> playbackSession(PlaybackSessionRef ref) async {
 
   // Created before the restore, so it follows the player from the start.
   final repeats = ref.read(queueRepeatsProvider.notifier);
-  await _restoreSession(player, prefs, isar, repeats);
+  await _restoreSession(
+    player,
+    prefs,
+    isar,
+    repeats,
+    ref.read(queueShuffleOrderProvider),
+  );
 
   _PlaybackSnapshot? snapshot() {
     final sequence = player.sequence;
@@ -159,6 +141,7 @@ Future<void> _restoreSession(
   SharedPreferences prefs,
   Isar isar,
   QueueRepeats repeats,
+  QueueShuffleOrder order,
 ) async {
   final raw = prefs.getString(playbackSessionPrefsKey);
   if (raw == null) return;
@@ -193,10 +176,12 @@ Future<void> _restoreSession(
       .toList();
 
   final sources = songs.map(songToAudioSource).toList();
-  // A new order each time, as one applies its saved order only once.
-  ShuffleOrder? newOrder() => shuffleOrder.length == songs.length
-      ? _RestoredShuffleOrder(shuffleOrder)
-      : null;
+  // Set again before each attempt, as the order applies it only once.
+  ShuffleOrder newOrder() {
+    if (shuffleOrder.length == songs.length) order.restore(shuffleOrder);
+    return order;
+  }
+
   final index = currentSurvived ? newIndexOf[snapshot.index] : 0;
   final position = currentSurvived ? snapshot.position : Duration.zero;
 

@@ -16,6 +16,7 @@ import 'package:tunes/utils/extensions.dart';
 import 'package:tunes/utils/media_query.dart';
 import 'package:tunes/utils/constants.dart';
 import 'package:tunes/utils/playlist_names.dart';
+import 'package:tunes/utils/playlist_order.dart';
 import 'package:tunes/utils/smart_playlists.dart';
 
 /// One list of every playlist: a tile to make a new one, Favorites, the built-in smart playlists, then
@@ -439,7 +440,7 @@ class PlaylistThumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Convert IsarLinks to List for easier manipulation
-    final songsList = playlist.songs.toList();
+    final songsList = playlist.orderedSongs;
 
     // Filter songs with non-null thumbnails
     final songsWithThumbnails = songsList

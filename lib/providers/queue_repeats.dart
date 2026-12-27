@@ -9,6 +9,7 @@ final queueRepeatsProvider =
 class QueueRepeats extends Notifier<Map<IndexedAudioSource, int>> {
   final _repeater = QueueRepeater<IndexedAudioSource>();
   late AudioPlayer _player;
+  bool _editing = false;
 
   @override
   Map<IndexedAudioSource, int> build() {
@@ -56,12 +57,36 @@ class QueueRepeats extends Notifier<Map<IndexedAudioSource, int>> {
     if (mode != null) await _player.setLoopMode(mode);
   }
 
-  void _moved() {
+  /// Runs [edit], which moves or removes queue items. The player reports the
+  /// new queue before the new place of the current song, which would look like
+  /// a skip and end its repeats.
+  Future<void> duringQueueEdit(Future<void> Function() edit) async {
+    final current = _currentSource();
+    _editing = true;
+    try {
+      await edit();
+      if (current != null && _player.sequence.contains(current)) {
+        await _player.currentIndexStream
+            .firstWhere((_) => identical(_currentSource(), current))
+            .timeout(const Duration(seconds: 2));
+      }
+    } on TimeoutException {
+      // The player went to another song after all.
+    } finally {
+      _editing = false;
+      _moved();
+    }
+  }
+
+  IndexedAudioSource? _currentSource() {
     final sequence = _player.sequence;
     final index = _player.currentIndex;
-    final current =
-        index == null || index >= sequence.length ? null : sequence[index];
-    _switchTo(_repeater.moveTo(current, _player.loopMode));
+    return index == null || index >= sequence.length ? null : sequence[index];
+  }
+
+  void _moved() {
+    if (_editing) return;
+    _switchTo(_repeater.moveTo(_currentSource(), _player.loopMode));
   }
 
   void _switchTo(LoopMode? mode) {

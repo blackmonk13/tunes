@@ -286,7 +286,24 @@ class PlaybackController extends _$PlaybackController {
   }
 
   Future<void> removeFromQueue(int index) async {
-    await _player.removeAudioSourceAt(index);
+    await ref
+        .read(queueRepeatsProvider.notifier)
+        .duringQueueEdit(() => _player.removeAudioSourceAt(index));
+  }
+
+  /// Moves a queue item between two places of the playback order, which is the
+  /// shuffle order while shuffle is on.
+  Future<void> moveQueueItem(int from, int to) async {
+    if (from == to) return;
+
+    await ref.read(queueRepeatsProvider.notifier).duringQueueEdit(() async {
+      if (_player.shuffleModeEnabled) {
+        ref.read(queueShuffleOrderProvider).moveNext(from, to);
+        await _player.shuffle();
+      } else {
+        await _player.moveAudioSource(from, to);
+      }
+    });
   }
 
   Future<void> removeMultipleFromQueue(List<int> indices) async {
