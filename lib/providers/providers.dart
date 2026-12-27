@@ -48,3 +48,4 @@ part 'smart_playlist_rules.dart';
 part 'smart_playlists.dart';
 part 'providers.g.dart';
 part 'songs.dart';
+part 'sleep_timer.dart';
