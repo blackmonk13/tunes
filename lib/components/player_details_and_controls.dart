@@ -35,6 +35,20 @@ class PlayerDetailsAndControls extends ConsumerWidget {
     navigator.push(routeTo(page: page));
   }
 
+  Future<void> _showQueue(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.colorScheme.outlineVariant,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.0)),
+      ),
+      builder: (context) => const NowPlayingView(),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final artist = song?.artist.value;
@@ -145,34 +159,62 @@ class PlayerDetailsAndControls extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: 12.0),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          child: Wrap(
+            spacing: 12.0,
+            runSpacing: 12.0,
+            children: [
+              Tooltip(
+                message: 'Song info',
+                child: _RoundBtn(
+                  color: fgColor,
+                  onTap: song == null
+                      ? null
+                      : () => _openFromPlayer(context, SongInfo(song: song!)),
+                  child: const Icon(FluentIcons.info_24_filled),
+                ),
+              ),
+              Tooltip(
+                message: 'Add to playlist',
+                child: _RoundBtn(
+                  color: fgColor,
+                  onTap: song == null
+                      ? null
+                      : () => showDialog<void>(
+                            context: context,
+                            builder: (context) =>
+                                AddToPlaylistDialog(song: song!),
+                          ),
+                  child: const Icon(FluentIcons.receipt_add_24_filled),
+                ),
+              ),
+              Tooltip(
+                message: 'Now playing',
+                child: _RoundBtn(
+                  color: fgColor,
+                  onTap: () => _showQueue(context),
+                  child: const Icon(FluentIcons.reading_list_24_filled),
+                ),
+              ),
+            ],
+          ),
+        ),
         SizedBox(
-          height: context.screenHeight * .1,
+          height: context.screenHeight * .06,
         )
       ],
     );
   }
 }
 
-/// The bar over the cover: close the player, and a menu for the song.
+/// The bar over the cover: close the player, and the options for the song.
 class PlayerHeader extends StatelessWidget {
   const PlayerHeader({super.key, required this.song, required this.color});
 
   final Song? song;
   final Color color;
-
-  Future<void> _showQueue(BuildContext context) {
-    return showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: context.colorScheme.outlineVariant,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.0)),
-      ),
-      builder: (context) => const NowPlayingView(),
-    );
-  }
 
   Future<void> _showOptions(BuildContext context, Song song) {
     return showModalBottomSheet<void>(
@@ -214,44 +256,17 @@ class PlayerHeader extends StatelessWidget {
             ),
           ),
         ),
-        PopupMenuButton<VoidCallback>(
-          tooltip: 'Menu',
+        IconButton(
+          tooltip: 'More options',
           icon: Icon(Icons.drag_handle_rounded, color: color),
-          onSelected: (action) => action(),
-          itemBuilder: (_) => [
-            PopupMenuItem(
-              value: () => _showQueue(context),
-              child: const Text('Queue'),
-            ),
-            if (song != null) ...[
-              PopupMenuItem(
-                value: () => showDialog<void>(
-                  context: context,
-                  builder: (context) => AddToPlaylistDialog(song: song),
-                ),
-                child: const Text('Add to playlist'),
-              ),
-              PopupMenuItem(
-                value: () {
-                  final navigator = Navigator.of(context);
-                  navigator.pop();
-                  navigator.push(routeTo(page: SongInfo(song: song)));
-                },
-                child: const Text('Song info'),
-              ),
-              PopupMenuItem(
-                value: () => _showOptions(context, song),
-                child: const Text('More options'),
-              ),
-            ],
-          ],
+          onPressed: song == null ? null : () => _showOptions(context, song),
         ),
       ],
     );
   }
 }
 
-/// A round, see-through button in the row under the progress bar.
+/// A round, see-through button in the rows under the progress bar.
 class _RoundBtn extends StatelessWidget {
   const _RoundBtn({
     required this.child,
